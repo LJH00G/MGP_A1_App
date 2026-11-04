@@ -1,4 +1,4 @@
-package com.nyp.MGP_A1_App.ui.pages
+package com.nyp.mgp_a1_app.ui.pages
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable

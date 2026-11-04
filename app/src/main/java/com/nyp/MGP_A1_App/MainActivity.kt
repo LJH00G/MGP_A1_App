@@ -1,4 +1,4 @@
-package com.nyp.MGP_A1_App
+package com.nyp.mgp_a1_app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -10,8 +10,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import com.nyp.MGP_A1_App.ui.pages.*
-import com.nyp.MGP_A1_App.ui.theme.ScaffoldingTheme
+import com.nyp.mgp_a1_app.ui.pages.*
+import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 
 /**
  * The four bottom tabs. An enum keeps the list in one place — add a tab here

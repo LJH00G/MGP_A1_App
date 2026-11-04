@@ -1,4 +1,4 @@
-package com.nyp.MGP_A1_App.ui.theme
+package com.nyp.mgp_a1_app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

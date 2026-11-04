@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.nyp.MGP_A1_App"
+    namespace = "com.nyp.mgp_a1_app"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
