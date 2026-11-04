@@ -1,4 +1,4 @@
-package com.nyp.scaffoldingapp.ui.theme
+package com.nyp.MGP_A1_App.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "scaffolding-app"
+rootProject.name = "MGP_A1_App"
 include(":app")
