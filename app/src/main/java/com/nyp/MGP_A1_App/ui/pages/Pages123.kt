@@ -1,4 +1,4 @@
-package com.nyp.scaffoldingapp.ui.pages
+package com.nyp.mgp_a1_app.ui.pages
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
