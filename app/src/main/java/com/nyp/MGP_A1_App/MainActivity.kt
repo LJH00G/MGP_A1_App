@@ -2,6 +2,7 @@ package com.nyp.mgp_a1_app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.annotation.DrawableRes
@@ -10,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.tooling.preview.Preview
 import com.nyp.mgp_a1_app.ui.pages.*
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 
@@ -17,7 +19,7 @@ import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
  * The four bottom tabs. An enum keeps the list in one place — add a tab here
  * and the navigation bar updates itself.
  */
-enum class Tab(val label: String, @DrawableRes val icon: Int) {
+enum class Tab(val label: String, @param:DrawableRes val icon: Int) {
     PAGE1("Page 1", R.drawable.ic_home),
     PAGE2("Page 2", R.drawable.ic_email),
     PAGE3("Page 3", R.drawable.ic_list),
@@ -39,6 +41,8 @@ class MainActivity : ComponentActivity() {
 fun AppScaffold() {
     // rememberSaveable, not remember: the selected tab must survive a rotation.
     var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
+
+    LoginPage()
 
     Scaffold(
         bottomBar = {
@@ -73,5 +77,13 @@ fun AppScaffold() {
                 Tab.PAGE4 -> Page4()
             }
         }
+    }
+}
+
+@Preview
+@Composable
+fun MainActivityPreview() {
+    ScaffoldingTheme {
+        AppScaffold()
     }
 }
