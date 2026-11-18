@@ -13,30 +13,30 @@ import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
     primary = Color(0xFF0B5867),
-    onPrimary = Color(0xFF67E5EC),
+    onPrimary = Color(0xFF7EFAFF),
 
     secondary = Color(0xFF0A2A42),
-    onSecondary = Color(0xFF89BDE5),
+    onSecondary = Color(0xFF85CAFF),
 
     tertiary = Color(0xFF3F4660),
     onTertiary = Color(0xFF435BAD),
 
-    background = Color(0xFF1D2628),
+    background = Color(0xFF212A2F),
     onBackground = Color(0xFF144A59),
 
-    surface = Color(0xFF435559),
-    onSurface = Color(0xFF10212C),
+    surface = Color(0xFF3C5760),
+    onSurface = Color(0xFF0D272D),
 
     surfaceVariant = Color(0xFF4C625A),
     onSurfaceVariant = Color(0xFF0B2624)
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF4DDFEC),
-    onPrimary = Color(0xFF042123),
+    primary = Color(0xFF4DDCFF),
+    onPrimary = Color(0xFF06353A),
 
-    secondary = Color(0xFF5C9DD2),
-    onSecondary = Color(0xFF041928),
+    secondary = Color(0xFF57B5FF),
+    onSecondary = Color(0xFF072B44),
 
     tertiary = Color(0xFF657698),
     onTertiary = Color(0xFF273565),
@@ -45,17 +45,17 @@ private val LightColorScheme = lightColorScheme(
     onBackground = Color(0xFF08343F),
 
     surface = Color(0xFFA5E1FC),
-    onSurface = Color(0xFF082E3F),
+    onSurface = Color(0xFF175E81),
 
     surfaceVariant = Color(0xFFA4EFD6),
-    onSurfaceVariant = Color(0xFF083F3A)
+    onSurfaceVariant = Color(0xFF0C5049)
 )
 
 @Composable
 fun ScaffoldingTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = true,
+    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
