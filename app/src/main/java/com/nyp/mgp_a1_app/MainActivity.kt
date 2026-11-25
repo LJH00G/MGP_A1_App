@@ -17,6 +17,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nyp.mgp_a1_app.runtime_data.AccountViewModel
+import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
 import com.nyp.mgp_a1_app.ui.pages.*
 import com.nyp.mgp_a1_app.ui.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
@@ -37,33 +38,33 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             ScaffoldingTheme(false) {
-                AppScaffold()
+                AppScaffold(DatabaseViewModel())
             }
         }
     }
 }
 
 @Composable
-fun AppScaffold(accountVM: AccountViewModel = viewModel()) {
+fun AppScaffold(databaseVM: DatabaseViewModel) {
 
-    val accountStats by accountVM.state.collectAsState()
+    val accountStats by databaseVM.accountVM.state.collectAsState()
 
     when (val current = accountStats) {
         is AccountState.LoggedOut -> LoginPage(accountState = current)
         is AccountState.Loading -> LoginPage(accountState = current)
-        is AccountState.LoggedIn -> MainScaffold()
+        is AccountState.LoggedIn -> MainScaffold(databaseVM)
         is AccountState.Failed -> LoginPage(accountState = current)
     }
 }
 
 @Composable
-fun MainScaffold() {
+fun MainScaffold(databaseVM: DatabaseViewModel) {
     // rememberSaveable, not remember: the selected tab must survive a rotation.
     var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
 
     Scaffold(
         bottomBar = {
-            NavigationBar() {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
                         selected = selectedTab == tab,
@@ -79,6 +80,13 @@ fun MainScaffold() {
                             )
                         },
                         label = { Text(tab.label) }
+                        // unfinished work
+//                        colors = NavigationBarItemColors(
+//                            selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+//                            selectedTextColor = MaterialTheme.colorScheme.onPrimary,
+//                            selectedIndicatorColor = MaterialTheme.colorScheme.primary,
+//
+//                        )
                     )
                 }
             }
@@ -100,7 +108,7 @@ fun MainScaffold() {
 @Preview
 @Composable
 fun MainActivityPreview() {
-    ScaffoldingTheme(dynamicColor = false, true) {
-        MainScaffold()
+    ScaffoldingTheme(dynamicColor = false, false) {
+        MainScaffold(DatabaseViewModel())
     }
 }

@@ -10,12 +10,14 @@ import kotlinx.coroutines.launch
 class AccountViewModel : ViewModel() {
     private val _state = MutableStateFlow<AccountState>(AccountState.Loading)
     val state: StateFlow<AccountState> = _state
+    var account: Account = Account()
 
     fun login(username: String, password: String) {
         viewModelScope.launch {
             _state.value = AccountState.Loading
             try {
-                _state.value = AccountState.LoggedIn(AccountAPI.login(username, password));
+                _state.value = AccountState.LoggedIn;
+                account = AccountAPI.login(username, password);
             } catch (e: Exception) {
                 _state.value = AccountState.Failed("connection timeout, please try again later");
             }
