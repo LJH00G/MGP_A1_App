@@ -36,10 +36,12 @@ fun LoginPage(modifier: Modifier = Modifier, accountState: AccountState) {
             "Login",
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.headlineMedium)
+        Spacer(modifier.size(20.dp))
         Text(
             "Username",
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleLarge)
+        Spacer(modifier.size(10.dp))
 
         ElevatedCard(
             modifier
@@ -62,10 +64,12 @@ fun LoginPage(modifier: Modifier = Modifier, accountState: AccountState) {
             }
         }
 
+        Spacer(modifier.size(15.dp))
         Text(
             "Password",
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleLarge)
+        Spacer(modifier.size(10.dp))
 
         ElevatedCard(
             modifier
