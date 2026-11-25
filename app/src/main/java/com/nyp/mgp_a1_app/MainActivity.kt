@@ -31,10 +31,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nyp.mgp_a1_app.runtime_data.AccountViewModel
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
 import com.nyp.mgp_a1_app.ui.pages.LoginPage
-import com.nyp.mgp_a1_app.ui.pages.Page1
-import com.nyp.mgp_a1_app.ui.pages.Page2
-import com.nyp.mgp_a1_app.ui.pages.Page3
-import com.nyp.mgp_a1_app.ui.pages.Page4
+import com.nyp.mgp_a1_app.ui.pages.HomePage
+import com.nyp.mgp_a1_app.ui.pages.AccountPage
+import com.nyp.mgp_a1_app.ui.pages.CalendarPage
+import com.nyp.mgp_a1_app.ui.pages.ProjectPage
 import com.nyp.mgp_a1_app.ui.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 
@@ -114,7 +114,7 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
         // the navigation bar.
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (selectedTab) {
-                Tab.PAGE1 -> HomePage()
+                Tab.PAGE1 -> HomePage(databaseVM = databaseVM)
                 Tab.PAGE2 -> ProjectPage()
                 Tab.PAGE3 -> CalendarPage()
                 Tab.PAGE4 -> AccountPage()

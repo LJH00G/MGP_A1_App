@@ -24,4 +24,9 @@ class AccountViewModel : ViewModel() {
         }
     }
 
+    fun test(username: String, password: String)
+    {
+        account = Account(0, username, password)
+    }
+
 }
