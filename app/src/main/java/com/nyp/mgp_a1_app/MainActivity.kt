@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.annotation.DrawableRes
+import androidx.compose.material.icons.materialIcon
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,7 +36,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            ScaffoldingTheme {
+            ScaffoldingTheme(false) {
                 AppScaffold()
             }
         }
@@ -62,7 +63,7 @@ fun MainScaffold() {
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
+            NavigationBar() {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
                         selected = selectedTab == tab,
@@ -99,7 +100,7 @@ fun MainScaffold() {
 @Preview
 @Composable
 fun MainActivityPreview() {
-    ScaffoldingTheme {
+    ScaffoldingTheme(dynamicColor = false, true) {
         MainScaffold()
     }
 }
