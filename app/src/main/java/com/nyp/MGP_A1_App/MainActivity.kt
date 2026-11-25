@@ -4,12 +4,24 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.*
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.materialIcon
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemColors
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -17,7 +29,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nyp.mgp_a1_app.runtime_data.AccountViewModel
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
-import com.nyp.mgp_a1_app.ui.pages.*
+import com.nyp.mgp_a1_app.ui.pages.LoginPage
+import com.nyp.mgp_a1_app.ui.pages.Page1
+import com.nyp.mgp_a1_app.ui.pages.Page2
+import com.nyp.mgp_a1_app.ui.pages.Page3
+import com.nyp.mgp_a1_app.ui.pages.Page4
 import com.nyp.mgp_a1_app.ui.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 
@@ -46,13 +62,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AppScaffold(databaseVM: DatabaseViewModel) {
 
-    val accountStats by databaseVM.accountVM.state.collectAsState()
+    val accountState by databaseVM.accountVM.state.collectAsState()
 
-    when (val current = accountStats) {
-        is AccountState.LoggedOut -> LoginPage(accountState = current)
-        is AccountState.Loading -> LoginPage(accountState = current)
+    when (val current = accountState) {
+        is AccountState.LoggedOut -> LoginPage(accountVM = databaseVM.accountVM)
+        is AccountState.Loading -> LoginPage(accountVM = databaseVM.accountVM)
         is AccountState.LoggedIn -> MainScaffold(databaseVM)
-        is AccountState.Failed -> LoginPage(accountState = current)
+        is AccountState.Failed -> LoginPage(accountVM = databaseVM.accountVM)
     }
 }
 
@@ -63,7 +79,7 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
 
     Scaffold(
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
                         selected = selectedTab == tab,
@@ -78,14 +94,16 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
                                 contentDescription = tab.label
                             )
                         },
-                        label = { Text(tab.label) }
-                        // unfinished work
-//                        colors = NavigationBarItemColors(
-//                            selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-//                            selectedTextColor = MaterialTheme.colorScheme.onPrimary,
-//                            selectedIndicatorColor = MaterialTheme.colorScheme.primary,
-//
-//                        )
+                        label = { Text(tab.label) },
+                        colors = NavigationBarItemColors(
+                            selectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            selectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            selectedIndicatorColor = MaterialTheme.colorScheme.surfaceVariant,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurface,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurface,
+                            disabledIconColor = MaterialTheme.colorScheme.onBackground,
+                            disabledTextColor = MaterialTheme.colorScheme.onBackground
+                        )
                     )
                 }
             }
@@ -107,7 +125,7 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
 @Preview
 @Composable
 fun MainActivityPreview() {
-    ScaffoldingTheme(dynamicColor = false, false) {
+    ScaffoldingTheme(dynamicColor = false, true) {
         MainScaffold(DatabaseViewModel())
     }
 }
