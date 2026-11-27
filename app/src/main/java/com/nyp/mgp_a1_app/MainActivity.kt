@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             ScaffoldingTheme(false) {
-                AppScaffold(DatabaseViewModel())
+                AppScaffold(viewModel<DatabaseViewModel>())
             }
         }
     }
@@ -116,7 +116,7 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
             when (selectedTab) {
                 Tab.PAGE1 -> HomePage(databaseVM = databaseVM)
                 Tab.PAGE2 -> ProjectPage()
-                Tab.PAGE3 -> CalendarPage()
+                Tab.PAGE3 -> CalendarPage(databaseVM = databaseVM)
                 Tab.PAGE4 -> AccountPage()
             }
         }
@@ -127,6 +127,6 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
 @Composable
 fun MainActivityPreview() {
     ScaffoldingTheme(dynamicColor = false, true) {
-        MainScaffold(DatabaseViewModel())
+        MainScaffold(viewModel<DatabaseViewModel>())
     }
 }

@@ -1,11 +1,9 @@
 package com.nyp.mgp_a1_app.ui.pages
 
-import androidx.annotation.RestrictTo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,14 +25,11 @@ import androidx.compose.material3.Tab
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
-import com.nyp.mgp_a1_app.runtime_data.Account
-import com.nyp.mgp_a1_app.runtime_data.AccountViewModel
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
-import com.nyp.mgp_a1_app.ui.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
-import java.time.LocalDate
+import java.time.LocalDateTime
 
-data class ProjectTask(var deadline: LocalDate, var taskName: String, var taskDescription: String = "")
+data class ProjectTask(var deadline: LocalDateTime, var taskName: String, var taskDescription: String = "")
 enum class ScopePeek(val label: String) {
     PROJECT("Project"),
     TASK("Task")
@@ -43,18 +38,18 @@ enum class ScopePeek(val label: String) {
 class HomeViewModel : ViewModel()
 {
     val sampleTasks = listOf(
-        ProjectTask(LocalDate.of(2026, 12, 5), "Finish MGP"),
-        ProjectTask(LocalDate.of(2026, 11, 28), "Plan for birthday party"),
-        ProjectTask(LocalDate.of(2026, 12, 11), "Create art"),
-        ProjectTask(LocalDate.of(2026, 12, 5), "Finish MGP"),
-        ProjectTask(LocalDate.of(2026, 11, 28), "Plan for birthday party"),
-        ProjectTask(LocalDate.of(2026, 12, 11), "Create art"),
-        ProjectTask(LocalDate.of(2026, 12, 5), "Finish MGP"),
-        ProjectTask(LocalDate.of(2026, 11, 28), "Plan for birthday party"),
-        ProjectTask(LocalDate.of(2026, 12, 11), "Create art"),
-        ProjectTask(LocalDate.of(2026, 12, 5), "Finish MGP"),
-        ProjectTask(LocalDate.of(2026, 11, 28), "Plan for birthday party"),
-        ProjectTask(LocalDate.of(2026, 12, 11), "Create art")
+        ProjectTask(LocalDateTime.of(2026, 12, 5, 0, 0, 0), "Finish MGP"),
+        ProjectTask(LocalDateTime.of(2026, 11, 28, 0, 0, 0), "Plan for birthday party"),
+        ProjectTask(LocalDateTime.of(2026, 12, 11, 0, 0, 0), "Create art"),
+        ProjectTask(LocalDateTime.of(2026, 12, 5, 0, 0, 0), "Finish MGP"),
+        ProjectTask(LocalDateTime.of(2026, 11, 28, 0, 0, 0), "Plan for birthday party"),
+        ProjectTask(LocalDateTime.of(2026, 12, 11, 0, 0, 0), "Create art"),
+        ProjectTask(LocalDateTime.of(2026, 12, 5, 0, 0, 0), "Finish MGP"),
+        ProjectTask(LocalDateTime.of(2026, 11, 28, 0, 0, 0), "Plan for birthday party"),
+        ProjectTask(LocalDateTime.of(2026, 12, 11, 0, 0, 0), "Create art"),
+        ProjectTask(LocalDateTime.of(2026, 12, 5, 0, 0, 0), "Finish MGP"),
+        ProjectTask(LocalDateTime.of(2026, 11, 28, 0, 0, 0), "Plan for birthday party"),
+        ProjectTask(LocalDateTime.of(2026, 12, 11, 0, 0, 0), "Create art")
     )
 
     val taskList = sampleTasks.sortedBy { it.deadline }.toMutableStateList()
@@ -129,8 +124,8 @@ fun HomePage(modifier: Modifier = Modifier, viewModel: HomeViewModel = viewModel
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     Column(modifier.padding(10.dp)) {
-                        Row() {
-                            Icon(painter = painterResource(R.drawable.ic_pin), contentDescription = "", modifier.padding(top = 4.dp),tint = MaterialTheme.colorScheme.onPrimary)
+                        Row {
+                            Icon(painter = painterResource(R.drawable.ic_pin), contentDescription = "", modifier.padding(top = 4.dp) , tint = MaterialTheme.colorScheme.onPrimary)
                             Spacer(modifier.width(5.dp))
                             Text("Projects", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                         }
@@ -194,8 +189,8 @@ fun HomePage(modifier: Modifier = Modifier, viewModel: HomeViewModel = viewModel
 @Composable
 fun HomePagePreview() {
     ScaffoldingTheme (dynamicColor = false, false) {
-        val dataVM = DatabaseViewModel()
-        dataVM.accountVM.test("lastknight", "abc")
+        val dataVM = viewModel<DatabaseViewModel>()
+        dataVM.accountVM.test("knight", "abc")
         HomePage(
             databaseVM = dataVM
         )

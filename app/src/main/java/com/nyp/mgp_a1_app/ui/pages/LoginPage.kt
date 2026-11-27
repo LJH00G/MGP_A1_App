@@ -41,6 +41,7 @@ import com.nyp.mgp_a1_app.R
 import com.nyp.mgp_a1_app.runtime_data.AccountViewModel
 import com.nyp.mgp_a1_app.ui.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
 fun LoginPage(modifier: Modifier = Modifier, accountVM: AccountViewModel) {
@@ -182,6 +183,6 @@ fun LoginPage(modifier: Modifier = Modifier, accountVM: AccountViewModel) {
 @Composable
 fun LoginPagePreview() {
     ScaffoldingTheme(false, darkTheme = true) {
-        LoginPage(accountVM = AccountViewModel())
+        LoginPage(accountVM = viewModel<AccountViewModel>())
     }
 }
