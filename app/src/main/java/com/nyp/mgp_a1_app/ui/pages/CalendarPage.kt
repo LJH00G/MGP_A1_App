@@ -1,5 +1,6 @@
 package com.nyp.mgp_a1_app.ui.pages
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,8 +56,11 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import java.time.DayOfWeek
+import java.time.YearMonth
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
@@ -85,7 +90,7 @@ class CalendarViewModel : ViewModel()
 
     val taskList = sampleTasks.sortedBy { it.deadline }.toMutableStateList()
 
-    fun GetWeekOfYear(date: LocalDate = LocalDate.now()): Int {
+    fun getWeekOfYear(date: LocalDate = LocalDate.now()): Int {
         val weekFields = WeekFields.of(Locale.getDefault())
         return date.get(weekFields.weekOfYear())
     }
@@ -94,7 +99,7 @@ class CalendarViewModel : ViewModel()
 @Composable
 fun CalendarPage(modifier: Modifier = Modifier, viewModel: CalendarViewModel = viewModel(), databaseVM: DatabaseViewModel)
 {
-    var selectedView by rememberSaveable { mutableStateOf(TimeFilter.WEEK) }
+    var selectedView by rememberSaveable { mutableStateOf(TimeFilter.MONTH) }
 
     Column(modifier
         .fillMaxSize()
@@ -125,7 +130,7 @@ fun CalendarPage(modifier: Modifier = Modifier, viewModel: CalendarViewModel = v
             }
 
             TimeFilter.MONTH -> {
-
+                MonthView(viewModel.taskList)
             }
         }
     }
@@ -175,8 +180,8 @@ fun DayView(tasks: List<ProjectTask>, modifier: Modifier = Modifier) {
 
 @Composable
 fun WeekView(tasks: List<ProjectTask>, modifier: Modifier = Modifier, viewModel: CalendarViewModel = viewModel()) {
-    var selectedWeek by rememberSaveable { mutableIntStateOf(viewModel.GetWeekOfYear()) }
-    val tasksByDay = remember(tasks, selectedWeek) { tasks.filter {viewModel.GetWeekOfYear(it.deadline.toLocalDate()) == selectedWeek} .groupBy { it.deadline.dayOfWeek } }
+    var selectedWeek by rememberSaveable { mutableIntStateOf(viewModel.getWeekOfYear()) }
+    val tasksByDay = remember(tasks, selectedWeek) { tasks.filter {viewModel.getWeekOfYear(it.deadline.toLocalDate()) == selectedWeek} .groupBy { it.deadline.dayOfWeek } }
     val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = LocalDateTime.now().dayOfWeek.value)
 
@@ -211,6 +216,24 @@ fun WeekView(tasks: List<ProjectTask>, modifier: Modifier = Modifier, viewModel:
                 day -> DayColumn(day = day, tasks = tasksByDay[DayOfWeek.of(day + 1)].orEmpty())
                         VerticalDivider()
             }
+        }
+    }
+}
+
+@Composable
+fun MonthView(tasks: List<ProjectTask>, modifier: Modifier = Modifier) {
+    val today = LocalDate.now()
+    val taskCounts = remember(tasks) { tasks.groupingBy { it.deadline.toLocalDate() }.eachCount() }
+    val months = remember { (1..12).map { YearMonth.of(today.year, it) } }
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = today.monthValue + 1)
+
+    LazyColumn(modifier.
+        fillMaxSize(),
+        state = listState,
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        items(months, key = { it.toString() } ) {
+            month -> MonthSection(month = month, taskCounts = taskCounts, today = today)
         }
     }
 }
@@ -261,6 +284,71 @@ fun DayColumn(day: Int, tasks: List<ProjectTask>, modifier: Modifier = Modifier)
                 }
             }
         }
+    }
+}
+
+@Composable
+fun MonthSection(month: YearMonth, taskCounts: Map<LocalDate, Int>, today: LocalDate, modifier: Modifier = Modifier) {
+    val leadingBlanks = month.atDay(1).dayOfWeek.value - 1
+    val cells = remember(month) { List(leadingBlanks) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) } }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = "${month.month.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault())} ${month.year}",
+            style = MaterialTheme.typography.titleLarge
+        )
+
+        Spacer(modifier.height(4.dp))
+        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            DayOfWeek.entries.forEach {
+                dayOfWeek -> Text(
+                    text = dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, Locale.getDefault()),
+                    modifier = modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+
+        cells.chunked(7).forEach { week ->
+            Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                week.forEach { date ->
+                    if (date == null) {
+                        Spacer(modifier.weight(1f))
+                    } else {
+                        DataCell(
+                            date = date,
+                            taskCount = taskCounts[date] ?: 0,
+                            isToday = date == today,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                repeat(7 - week.size) { Spacer(modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+fun DataCell(date: LocalDate, taskCount: Int, isToday: Boolean, modifier: Modifier = Modifier, ) {
+    val intensity = minOf(taskCount, 4) / 4f
+    val containerColor = lerp(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.primary, intensity)
+    val contentColor = if (intensity >= 0.5f) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+
+    Button(
+        onClick = {},
+        modifier.aspectRatio(1f),
+        shape = RoundedCornerShape(6.dp),
+        contentPadding = PaddingValues(0.dp),
+        border = if (isToday) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null,
+        colors = ButtonDefaults.buttonColors(containerColor = containerColor, contentColor = contentColor)
+    ) {
+        Text(
+            text = date.dayOfMonth.toString(),
+            style = MaterialTheme.typography.labelMedium
+        )
     }
 }
 
