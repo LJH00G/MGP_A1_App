@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -48,7 +50,15 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import com.nyp.mgp_a1_app.R
 import androidx.compose.material3.Icon
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.text.font.FontWeight
+import java.time.DayOfWeek
+import java.time.format.TextStyle
+import java.time.temporal.WeekFields
+import java.util.Locale
 
 enum class TimeFilter(val label: String) {
     DAY("Day"),
@@ -74,12 +84,17 @@ class CalendarViewModel : ViewModel()
     )
 
     val taskList = sampleTasks.sortedBy { it.deadline }.toMutableStateList()
+
+    fun GetWeekOfYear(date: LocalDate = LocalDate.now()): Int {
+        val weekFields = WeekFields.of(Locale.getDefault())
+        return date.get(weekFields.weekOfYear())
+    }
 }
 
 @Composable
 fun CalendarPage(modifier: Modifier = Modifier, viewModel: CalendarViewModel = viewModel(), databaseVM: DatabaseViewModel)
 {
-    var selectedView by rememberSaveable { mutableStateOf(TimeFilter.DAY) }
+    var selectedView by rememberSaveable { mutableStateOf(TimeFilter.WEEK) }
 
     Column(modifier
         .fillMaxSize()
@@ -106,7 +121,7 @@ fun CalendarPage(modifier: Modifier = Modifier, viewModel: CalendarViewModel = v
             }
 
             TimeFilter.WEEK -> {
-
+                WeekView(viewModel.taskList)
             }
 
             TimeFilter.MONTH -> {
@@ -123,13 +138,12 @@ fun DayView(tasks: List<ProjectTask>, modifier: Modifier = Modifier) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = LocalDateTime.now().hour)
     val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
 
-
     Column(modifier.fillMaxSize()) {
         Row(modifier.fillMaxWidth().height(80.dp).padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center) {
 
-            Button({selectedDate = selectedDate.plusDays(1)},
+            Button({selectedDate = selectedDate.minusDays(1)},
                 modifier
                 .size(50.dp),
                 contentPadding = PaddingValues(0.dp),
@@ -141,7 +155,7 @@ fun DayView(tasks: List<ProjectTask>, modifier: Modifier = Modifier) {
             Text("$selectedDate", style = MaterialTheme.typography.titleLarge)
             Spacer(modifier.width(20.dp))
 
-            Button({selectedDate = selectedDate.minusDays(1)},
+            Button({selectedDate = selectedDate.plusDays(1)},
                 modifier
                     .size(50.dp),
                 contentPadding = PaddingValues(0.dp),
@@ -154,6 +168,48 @@ fun DayView(tasks: List<ProjectTask>, modifier: Modifier = Modifier) {
             items (24, key = { it }) {
                     hour -> HourRow(hour = hour, tasks = tasksByHour[hour].orEmpty())
                             HorizontalDivider()
+            }
+        }
+    }
+}
+
+@Composable
+fun WeekView(tasks: List<ProjectTask>, modifier: Modifier = Modifier, viewModel: CalendarViewModel = viewModel()) {
+    var selectedWeek by rememberSaveable { mutableIntStateOf(viewModel.GetWeekOfYear()) }
+    val tasksByDay = remember(tasks, selectedWeek) { tasks.filter {viewModel.GetWeekOfYear(it.deadline.toLocalDate()) == selectedWeek} .groupBy { it.deadline.dayOfWeek } }
+    val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = LocalDateTime.now().dayOfWeek.value)
+
+    Column(modifier.fillMaxSize()) {
+        Row(modifier.fillMaxWidth().height(80.dp).padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center) {
+
+            Button({},
+                modifier
+                    .size(50.dp),
+                contentPadding = PaddingValues(0.dp),
+                colors = arrowButtonColors) {
+                Icon(painter = painterResource(R.drawable.ic_arrow), contentDescription = "", modifier.size(40.dp).rotate(180f), tint = MaterialTheme.colorScheme.onPrimary)
+            }
+
+            Spacer(modifier.width(20.dp))
+            Text("Week $selectedWeek", style = MaterialTheme.typography.titleLarge)
+            Spacer(modifier.width(20.dp))
+
+            Button({},
+                modifier
+                    .size(50.dp),
+                contentPadding = PaddingValues(0.dp),
+                colors = arrowButtonColors) {
+                Icon(painter = painterResource(R.drawable.ic_arrow), contentDescription = "", modifier.size(40.dp), tint = MaterialTheme.colorScheme.onPrimary)
+            }
+        }
+
+        LazyRow(modifier.fillMaxSize(), state = listState) {
+            items (7, key = { it }) {
+                day -> DayColumn(day = day, tasks = tasksByDay[DayOfWeek.of(day + 1)].orEmpty())
+                        VerticalDivider()
             }
         }
     }
@@ -175,6 +231,32 @@ fun HourRow(hour: Int, tasks: List<ProjectTask>, modifier: Modifier = Modifier) 
                     .background(MaterialTheme.colorScheme.onSurfaceVariant)
                     .padding(horizontal = 12.dp, vertical = 8.dp)) {
 
+                    Text(task.taskName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.surfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DayColumn(day: Int, tasks: List<ProjectTask>, modifier: Modifier = Modifier) {
+    Column(modifier
+        .fillMaxHeight()
+        .widthIn(min = 100.dp)
+        .clip(RoundedCornerShape(20.dp))
+        .padding(5.dp)
+        .background(MaterialTheme.colorScheme.surface),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text = DayOfWeek.of(day + 1).getDisplayName(TextStyle.SHORT, Locale.getDefault()), fontWeight = FontWeight.Bold)
+        LazyColumn(modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp)) {
+            items(tasks) {
+                task -> Box(
+                    modifier.clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
                     Text(task.taskName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.surfaceVariant)
                 }
             }
