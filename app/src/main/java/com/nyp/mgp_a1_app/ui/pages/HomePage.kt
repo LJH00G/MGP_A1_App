@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +27,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
+import androidx.compose.ui.draw.rotate
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
 import com.nyp.mgp_a1_app.ui.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
@@ -142,8 +145,35 @@ fun HomePage(modifier: Modifier = Modifier, viewModel: HomeViewModel = viewModel
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     Column(modifier.padding(10.dp)) {
-                        Text("Quick Peek", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+                        Text("Quick Access", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                         Spacer(modifier.height(10.dp))
+                        Row (modifier.fillMaxWidth()) {
+                            Spacer(modifier.weight(0.2f))
+                            Button({},
+                                modifier
+                                    .size(50.dp)
+                                    .weight(1f),
+                                contentPadding = PaddingValues(0.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                                Icon(painter = painterResource(R.drawable.ic_plus), contentDescription = "", modifier.size(30.dp).rotate(180f), tint = MaterialTheme.colorScheme.onPrimary)
+                            }
+
+                            Spacer(modifier.weight(0.2f))
+
+                            Button({},
+                                modifier
+                                    .size(50.dp)
+                                    .weight(1f),
+                                contentPadding = PaddingValues(0.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                                Icon(painter = painterResource(R.drawable.ic_continue), contentDescription = "", modifier.size(30.dp).rotate(180f), tint = MaterialTheme.colorScheme.onPrimary)
+                            }
+                            Spacer(modifier.weight(0.2f))
+                        }
+
+                        Spacer(modifier.height(10.dp))
+                        Text("Last Completed", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
+                        Spacer(modifier.height(5.dp))
                         Column {
                             SecondaryTabRow(selectedTabIndex = selectedScope.ordinal, modifier.clip(
                                 RoundedCornerShape(10.dp))) {
