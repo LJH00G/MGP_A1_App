@@ -22,18 +22,21 @@ private val DarkColorScheme = darkColorScheme(
     onTertiary = Color(0xFF435BAD),
 
     background = Color(0xFF1A1C21),
-    onBackground = Color(0xFF5A7373),
+    onBackground = Color(0xFF607575),
 
     surface = Color(0xFF1D242A),
-    onSurface = Color(0xFF3D525B),
+    onSurface = Color(0xFF546B75),
 
     surfaceVariant = Color(0xFF293134),
-    onSurfaceVariant = Color(0xFF53656E)
+    onSurfaceVariant = Color(0xFF718891),
+
+    error = Color(0xFF481616),
+    onError = Color(0xFFFF0000)
 )
 
 private val LightColorScheme = lightColorScheme(
     primary = Color(0xFF7EFAFF),
-    onPrimary = Color(0xFF06353A),
+    onPrimary = Color(0xFF084148),
 
     secondary = Color(0xFF57B5FF),
     onSecondary = Color(0xFF072B44),
@@ -42,13 +45,16 @@ private val LightColorScheme = lightColorScheme(
     onTertiary = Color(0xFF273565),
 
     background = Color(0xFFE0FFFD),
-    onBackground = Color(0xFF08343F),
+    onBackground = Color(0xFF0D4F5D),
 
     surface = Color(0xFFABECFF),
     onSurface = Color(0xFF175E81),
 
     surfaceVariant = Color(0xFFC9ECFF),
-    onSurfaceVariant = Color(0xFF2E729B)
+    onSurfaceVariant = Color(0xFF2E729B),
+
+    error = Color(0xFFFFB0C7),
+    onError = Color(0xFFFF0000)
 )
 
 @Composable

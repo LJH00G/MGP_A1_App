@@ -2,17 +2,21 @@ package com.nyp.mgp_a1_app.ui.pages
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardColors
@@ -27,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +39,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -42,12 +51,15 @@ import com.nyp.mgp_a1_app.runtime_data.AccountViewModel
 import com.nyp.mgp_a1_app.ui.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.nyp.mgp_a1_app.ui.state.CyclePasswordState
+import com.nyp.mgp_a1_app.ui.state.PasswordState
 
 @Composable
 fun LoginPage(modifier: Modifier = Modifier, accountVM: AccountViewModel) {
 
     var usernameFieldInput by rememberSaveable { mutableStateOf("") }
     var passwordFieldInput by rememberSaveable { mutableStateOf("") }
+    var passwordState by remember { mutableStateOf(PasswordState.NOT_VISIBLE) }
     val accountState by accountVM.state.collectAsState()
 
     Column(
@@ -123,22 +135,35 @@ fun LoginPage(modifier: Modifier = Modifier, accountVM: AccountViewModel) {
                             style = MaterialTheme.typography.bodyMedium
                         )
                     },
+                    trailingIcon = {
+                        Icon(
+                            painterResource(passwordState.icon),
+                            passwordState.label,
+                            modifier.clickable() { passwordState = CyclePasswordState(passwordState) }
+                        )
+                    },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MaterialTheme.colorScheme.surface,
                         unfocusedBorderColor = MaterialTheme.colorScheme.surface,
                         errorBorderColor = MaterialTheme.colorScheme.surface,
                         disabledBorderColor = MaterialTheme.colorScheme.surface
-                    )
+                    ),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    visualTransformation = if (passwordState == PasswordState.NOT_VISIBLE) PasswordVisualTransformation() else VisualTransformation.None
                 )
             }
         }
 
         Spacer(modifier.size(60.dp))
 
-        val btnWidth: Dp = if (accountState != AccountState.Loading) 120.dp else 60.dp
+        val btnWidth by animateDpAsState(targetValue = if (accountState != AccountState.Loading) 120.dp else 60.dp)
         Button(
-            {accountVM.login(usernameFieldInput, passwordFieldInput)},
+            {
+                passwordState = PasswordState.NOT_VISIBLE
+                if (accountState != AccountState.Loading)
+                    accountVM.login(usernameFieldInput, passwordFieldInput)
+            },
             modifier.size(btnWidth, 60.dp),
             elevation = ButtonDefaults.buttonElevation(
                 defaultElevation = 6.dp,
@@ -159,7 +184,7 @@ fun LoginPage(modifier: Modifier = Modifier, accountVM: AccountViewModel) {
                 )
             }
             else {
-                val infiniteTransition = rememberInfiniteTransition(label = "infinite transition")
+                val infiniteTransition = rememberInfiniteTransition()
                 val angle by infiniteTransition.animateFloat(
                     initialValue = 0f,
                     targetValue = -360f,
@@ -173,6 +198,28 @@ fun LoginPage(modifier: Modifier = Modifier, accountVM: AccountViewModel) {
                     painterResource(R.drawable.ic_loading),
                     "loading",
                     modifier.rotate(angle)
+                )
+            }
+        }
+
+        val failSizeMult by animateFloatAsState(targetValue = if (accountState is AccountState.Failed) 1f else 0f)
+
+        Spacer(modifier.size(0.dp, 60.dp))
+
+        ElevatedCard(
+            modifier.size(width = 260.dp, height = 60.dp * failSizeMult),
+            elevation = CardDefaults.elevatedCardElevation(
+                defaultElevation = 8.dp)
+        ) {
+            Column(
+                modifier.fillMaxSize().background(MaterialTheme.colorScheme.error).padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    (accountState as? AccountState.Failed)?.message ?: "",
+                    color = MaterialTheme.colorScheme.onError,
+                    style = MaterialTheme.typography.bodyMedium,
+                    overflow = TextOverflow.MiddleEllipsis
                 )
             }
         }

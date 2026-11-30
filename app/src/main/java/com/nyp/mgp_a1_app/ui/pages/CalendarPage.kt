@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.nyp.mgp_a1_app.runtime_data.Task
+import com.nyp.mgp_a1_app.ui.state.AccountState
 import java.time.DayOfWeek
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -358,7 +359,7 @@ fun DataCell(date: LocalDate, taskCount: Int, isToday: Boolean, modifier: Modifi
 fun CalendarPagePreview() {
     ScaffoldingTheme (dynamicColor = false, false) {
         val dataVM = viewModel<DatabaseViewModel>()
-        dataVM.accountVM.test("knight", "abc")
+        dataVM.accountVM.login_mockCustom(AccountState.LoggedIn)
         CalendarPage(
             databaseVM = dataVM
         )

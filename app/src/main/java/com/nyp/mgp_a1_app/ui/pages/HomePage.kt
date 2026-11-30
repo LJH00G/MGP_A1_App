@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
+import com.nyp.mgp_a1_app.ui.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 import java.time.LocalDateTime
 
@@ -190,7 +191,7 @@ fun HomePage(modifier: Modifier = Modifier, viewModel: HomeViewModel = viewModel
 fun HomePagePreview() {
     ScaffoldingTheme (dynamicColor = false, false) {
         val dataVM = viewModel<DatabaseViewModel>()
-        dataVM.accountVM.test("knight", "abc")
+        dataVM.accountVM.login_mockCustom(AccountState.LoggedIn)
         HomePage(
             databaseVM = dataVM
         )

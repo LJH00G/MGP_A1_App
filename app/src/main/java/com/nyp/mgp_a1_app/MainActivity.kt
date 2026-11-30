@@ -65,12 +65,10 @@ fun AppScaffold(databaseVM: DatabaseViewModel) {
 
     val accountState by databaseVM.accountVM.state.collectAsState()
 
-    when (val current = accountState) {
-        is AccountState.LoggedOut -> LoginPage(accountVM = databaseVM.accountVM)
-        is AccountState.Loading -> LoginPage(accountVM = databaseVM.accountVM)
-        is AccountState.LoggedIn -> MainScaffold(databaseVM)
-        is AccountState.Failed -> LoginPage(accountVM = databaseVM.accountVM)
-    }
+    if (accountState is AccountState.LoggedIn)
+        MainScaffold(databaseVM)
+    else
+        LoginPage(accountVM = databaseVM.accountVM)
 }
 
 @Composable
