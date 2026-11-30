@@ -59,6 +59,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import com.nyp.mgp_a1_app.runtime_data.Task
 import java.time.DayOfWeek
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -294,7 +295,7 @@ fun MonthSection(month: YearMonth, taskCounts: Map<LocalDate, Int>, today: Local
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            text = "${month.month.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault())} ${month.year}",
+            text = "${month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${month.year}",
             style = MaterialTheme.typography.titleLarge
         )
 
@@ -302,7 +303,7 @@ fun MonthSection(month: YearMonth, taskCounts: Map<LocalDate, Int>, today: Local
         Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             DayOfWeek.entries.forEach {
                 dayOfWeek -> Text(
-                    text = dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, Locale.getDefault()),
+                    text = dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
                     modifier = modifier.weight(1f),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelMedium
@@ -332,7 +333,7 @@ fun MonthSection(month: YearMonth, taskCounts: Map<LocalDate, Int>, today: Local
 }
 
 @Composable
-fun DataCell(date: LocalDate, taskCount: Int, isToday: Boolean, modifier: Modifier = Modifier, ) {
+fun DataCell(date: LocalDate, taskCount: Int, isToday: Boolean, modifier: Modifier = Modifier) {
     val intensity = minOf(taskCount, 4) / 4f
     val containerColor = lerp(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.primary, intensity)
     val contentColor = if (intensity >= 0.5f) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
