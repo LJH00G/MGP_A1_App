@@ -2,6 +2,7 @@ package com.nyp.mgp_a1_app.runtime_data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 object ProjectAPI {
 
@@ -239,12 +240,12 @@ object ProjectAPI {
 
 
     suspend fun updateProject(
-        project: Project
-    ): GenericJSONAPI.Result = withContext(Dispatchers.IO) {
+        projectJson: JSONObject
+    ): GenericJSONAPI.SuccessResult = withContext(Dispatchers.IO) {
         GenericJSONAPI.UploadJSON_mock(
             "",
             TIMEOUT_MS,
-            project.toJSON()
+            projectJson
         )
     }
 
@@ -274,8 +275,8 @@ object ProjectAPI {
             endpoint,
             TIMEOUT_MS,
             { jsonObj -> jsonObj.getInt("versionID").toUInt() },
-            { cloudVersionID -> cloudVersionID != currentVersionID },
-            "project version retrieved is invalid, please try again later"
+            { cloudVersionID -> cloudVersionID != Project.INVALID_VERSION_ID },
+            "project version retrieved is invalid"
         )
     }
 

@@ -2,8 +2,8 @@ package com.nyp.mgp_a1_app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -15,6 +15,7 @@ import androidx.compose.material3.NavigationBarItemColors
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,34 +25,21 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
-import com.nyp.mgp_a1_app.runtime_data.Route
+import com.nyp.mgp_a1_app.runtime_data.MockInit
+import com.nyp.mgp_a1_app.runtime_data.RevertType
+import com.nyp.mgp_a1_app.runtime_data.RevertibleState
+import com.nyp.mgp_a1_app.state.Route
 import com.nyp.mgp_a1_app.ui.pages.LoginPage
 import com.nyp.mgp_a1_app.ui.pages.HomePage
 import com.nyp.mgp_a1_app.ui.pages.AccountPage
 import com.nyp.mgp_a1_app.ui.pages.CalendarPage
 import com.nyp.mgp_a1_app.ui.pages.ProjectPage
 import com.nyp.mgp_a1_app.ui.pages.TimeFilter
-import com.nyp.mgp_a1_app.ui.state.AccountState
+import com.nyp.mgp_a1_app.state.AccountState
+import com.nyp.mgp_a1_app.state.Tab
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 import java.time.LocalDate
 
-/**
- * The four bottom tabs. An enum keeps the list in one place — add a tab here
- * and the navigation bar updates itself.
- */
-enum class Tab(val label: String, @param:DrawableRes val icon: Int) {
-    PAGE1("Page 1", R.drawable.ic_home),
-    PAGE2("Page 2", R.drawable.ic_email),
-    PAGE3("Page 3", R.drawable.ic_list),
-    PAGE4("Page 4", R.drawable.ic_star)
-}
-
-fun Tab.root(): Route = when (this) {
-    Tab.PAGE1 -> Route.Home
-    Tab.PAGE2 -> Route.Projects
-    Tab.PAGE3 -> Route.Calendar()
-    Tab.PAGE4 -> Route.Account
-}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -67,7 +55,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AppScaffold(databaseVM: DatabaseViewModel) {
 
-    if (databaseVM.accountVM.state is AccountState.LoggedIn)
+    if (databaseVM.accountVM.state.collectAsState().value is AccountState.LoggedIn)
         MainScaffold(databaseVM)
     else
         LoginPage(accountVM = databaseVM.accountVM)
@@ -81,9 +69,16 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
     val nav = databaseVM.navVM
     val route = nav.current
 
-    BackHandler(enabled = nav.canPop) {
-        nav.pop()
-    }
+    if (MockInit.USE_REVERT_BACK)
+        BackHandler(enabled = true) {
+            val rbVM = databaseVM.revertBackVM;
+            when (rbVM.revertType) {
+                RevertType.REVERT -> rbVM.revert()
+                RevertType.EXIT -> {} // state to enable exit pop up UI
+            }
+        }
+    else
+        BackHandler(enabled = nav.canPop) { nav.pop() }
 
     Scaffold(
         bottomBar = {
@@ -91,7 +86,22 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
                         selected = route.tab == tab,
-                        onClick = { nav.switchTab(tab) },
+                        onClick = {
+                            if (MockInit.USE_REVERT_BACK) {
+                                val rbVM = databaseVM.revertBackVM
+
+                                if (rbVM.top == null) {
+                                    rbVM.push(RevertibleState(route.tab) { prev -> nav.pop() })
+                                    nav.switchTab(tab)
+                                    return@NavigationBarItem
+                                }
+
+                                rbVM.replaceTop(RevertibleState(route.tab) { prev -> nav.pop() })
+                                nav.switchTab(tab)
+                            }
+                            else
+                                nav.switchTab(tab)
+                        },
                         icon = {
                             // Icon() tints the image with the theme colour,
                             // which is what gives you selected / unselected
@@ -122,7 +132,7 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (route) {
                 Route.Home -> HomePage(databaseVM = databaseVM)
-                Route.Projects -> ProjectPage()
+                Route.Projects -> ProjectPage(databaseVM = databaseVM)
                 is Route.Calendar -> CalendarPage(
                     view = route.view,
                     date = LocalDate.ofEpochDay(route.epochDay),
@@ -131,7 +141,7 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
                     OnDateChange = { nav.replaceTop(route.copy(epochDay = it.toEpochDay())) },
                     databaseVM = databaseVM
                 )
-                Route.Account -> AccountPage()
+                Route.Account -> AccountPage(databaseVM = databaseVM)
             }
         }
     }
@@ -141,6 +151,8 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
 @Composable
 fun MainActivityPreview() {
     ScaffoldingTheme(dynamicColor = false, true) {
-        MainScaffold(viewModel<DatabaseViewModel>())
+
+        val dbVM = DatabaseViewModel();
+        MainScaffold(dbVM)
     }
 }

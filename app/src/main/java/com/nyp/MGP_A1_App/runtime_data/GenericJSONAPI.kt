@@ -12,14 +12,18 @@ import javax.net.ssl.SSLException
 
 object GenericJSONAPI {
 
-    data class GenericResult<T>(
+    interface I_Result {
+        val errorMessage: String
+    }
+
+    data class GenericResult<T> (
         val value: T? = null,
-        val errorMessage: String = ""
-    )
-    data class Result(
-        val value: Boolean,
-        val errorMessage: String = ""
-    )
+        override val errorMessage: String = ""
+    ): I_Result
+    data class SuccessResult (
+        val success: Boolean,
+        override val errorMessage: String = ""
+    ): I_Result
 
     /**
      * connects to network and switch to IO thread to retrieve json from [endpoint]
@@ -86,8 +90,8 @@ object GenericJSONAPI {
         endpoint: String,
         timeoutMS: Int,
         jsonObj: JSONObject
-    ): Result = withContext(Dispatchers.IO) {
-        Result(true)
+    ): SuccessResult = withContext(Dispatchers.IO) {
+        SuccessResult(true)
     }
 
 }

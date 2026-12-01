@@ -9,5 +9,5 @@ enum class PasswordState(val label: String, @param:DrawableRes val icon: Int) {
 }
 
 fun cyclePasswordState(passwordState: PasswordState): PasswordState{
-    return if (passwordState == PasswordState.VISIBLE) PasswordState.NOT_VISIBLE else PasswordState.VISIBLE;
+    return if (passwordState == PasswordState.VISIBLE) PasswordState.NOT_VISIBLE else PasswordState.VISIBLE
 }

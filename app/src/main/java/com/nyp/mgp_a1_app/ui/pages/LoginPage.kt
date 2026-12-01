@@ -58,7 +58,7 @@ fun LoginPage(modifier: Modifier = Modifier, accountVM: AccountViewModel) {
     var usernameFieldInput by rememberSaveable { mutableStateOf("") }
     var passwordFieldInput by rememberSaveable { mutableStateOf("") }
     var passwordState by remember { mutableStateOf(PasswordState.NOT_VISIBLE) }
-    val accountState = accountVM.state
+    val accountState = accountVM.state.collectAsState().value
 
     Column(
         modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp),

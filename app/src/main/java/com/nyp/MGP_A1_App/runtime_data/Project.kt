@@ -87,7 +87,7 @@ data class Task(
 data class ProjectColumn(
     var name: String = "",
     var order: Order = Order.CUSTOM,
-    var taskList: MutableList<Task> = mutableListOf()
+    val taskList: MutableList<Task> = mutableListOf()
 ) {
     enum class Order() {
         ASCENDING,
@@ -137,8 +137,8 @@ data class Project(
     var done: Boolean = false,
     var pinned: Boolean = false,
     val tagLabels: Array<String> = Array(ProjectTag.TOTAL_TAGS) { "" },
-    var columnList: MutableList<ProjectColumn> = mutableListOf(ProjectColumn("ToDo")),
-    var syncState: ProjectSyncState = ProjectSyncState.Synced
+    val columnList: MutableList<ProjectColumn> = mutableListOf(ProjectColumn("ToDo")),
+    var syncState: ProjectSyncState = ProjectSyncState.SYNCED
 ) {
 
     companion object {
@@ -182,7 +182,6 @@ data class Project(
     fun valid(): Boolean {
         return id != INVALID_ID && versionID != INVALID_VERSION_ID
     }
-
 }
 
 /*{

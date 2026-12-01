@@ -2,30 +2,133 @@ package com.nyp.mgp_a1_app.runtime_data
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nyp.mgp_a1_app.state.ProjectSyncState
+import com.nyp.mgp_a1_app.state.UIProjectSyncState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import org.json.JSONObject
+
 
 class ProjectViewModel : ViewModel() {
-
     val projectList: MutableList<Project> = MockInit.startupProjectAsMutableList()
-    var projectInFocus: Project? = null
-        private set
+    val _projectInFocus = MutableStateFlow<Project?>(null)
+    val projectInFocus = _projectInFocus.asStateFlow()
+    private val _focusedProjectSyncState = MutableStateFlow<UIProjectSyncState>(UIProjectSyncState.Unsynced)
+    val focusedProjectSyncState = _focusedProjectSyncState.asStateFlow()
+
+    fun focusProject(projectID: UInt) {
+        if (projectID == Project.INVALID_ID) {
+            unfocusProject()
+            return
+        }
+
+        val project = projectList.find { project -> project.id == projectID }
+        if (project == null) {
+            unfocusProject()
+            return
+        }
+
+        _projectInFocus.value = project
+        _focusedProjectSyncState.value = project.syncState.toUIState()
+    }
+
+    fun unfocusProject() {
+        _projectInFocus.value = null
+        _focusedProjectSyncState.value = UIProjectSyncState.Unsynced
+    }
 
     fun saveProjectToCloud(project: Project) {
+
+        if (project.syncState == ProjectSyncState.LOADING)
+            return;
+
+        val isFocusedProject = _projectInFocus.value === project
+
+        if (isFocusedProject)
+            _focusedProjectSyncState.value = UIProjectSyncState.Loading
+        project.syncState = ProjectSyncState.LOADING
+
         viewModelScope.launch {
 
+            val result = ProjectAPI.updateProject(project.toJSON())
+            if (result.success) {
+                if (isFocusedProject)
+                    _focusedProjectSyncState.value = UIProjectSyncState.Synced
+                project.syncState = ProjectSyncState.SYNCED
+            } else {
+                if (isFocusedProject)
+                    _focusedProjectSyncState.value = UIProjectSyncState.Failed(result.errorMessage)
+                project.syncState = ProjectSyncState.UNSYNCED
+            }
         }
     }
 
     fun syncProjectWithCloud(projectID: UInt) {
+        val project = projectList.find { project -> project.id == projectID }
+        if (project == null)
+            return
+
+        if (project.syncState == ProjectSyncState.LOADING)
+            return
+
+        val isFocusedProject = _projectInFocus.value === project
+
+        if (isFocusedProject)
+            _focusedProjectSyncState.value = UIProjectSyncState.Loading
+        project.syncState = ProjectSyncState.LOADING
+
         viewModelScope.launch {
 
+            val result = ProjectAPI.getProject(projectID)
+            if (result.value != null) {
+                val index = projectList.indexOfFirst { project -> project.id == projectID }
+                val updatedProject = projectList.set(index, result.value)
+
+                if (isFocusedProject) {
+                    _projectInFocus.value = updatedProject
+                    _focusedProjectSyncState.value = UIProjectSyncState.Synced
+                }
+                updatedProject.syncState = ProjectSyncState.SYNCED
+            }
+            else {
+                if (isFocusedProject)
+                    _focusedProjectSyncState.value = UIProjectSyncState.Failed(result.errorMessage)
+                project.syncState = ProjectSyncState.UNSYNCED
+            }
         }
     }
 
-    fun checkProjectVersion(projectVersionID: UInt) {
+    fun checkProjectVersion(projectID: UInt, projectVersionID: UInt) {
+        val project = projectList.find { project -> project.id == projectID }
+        if (project == null)
+            return;
+
+        if (project.syncState == ProjectSyncState.LOADING)
+            return;
+
+        val isFocusedProject = _projectInFocus.value === project
+
+        if (isFocusedProject)
+            _focusedProjectSyncState.value = UIProjectSyncState.Loading
+        project.syncState = ProjectSyncState.LOADING
+
         viewModelScope.launch {
 
+            val result = ProjectAPI.getProjectVersionID(projectID, projectVersionID)
+            if (result.value != null) {
+                if (project.versionID == result.value) {
+                    if (isFocusedProject)
+                        _focusedProjectSyncState.value = UIProjectSyncState.Synced
+                    project.syncState = ProjectSyncState.SYNCED
+                    return@launch
+                }
+
+                syncProjectWithCloud(projectID)
+            } else {
+                if (isFocusedProject)
+                    _focusedProjectSyncState.value = UIProjectSyncState.Failed(result.errorMessage)
+                project.syncState = ProjectSyncState.UNSYNCED
+            }
         }
     }
 

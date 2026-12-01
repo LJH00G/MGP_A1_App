@@ -2,8 +2,8 @@ package com.nyp.mgp_a1_app.runtime_data
 
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
-import com.nyp.mgp_a1_app.Tab
-import com.nyp.mgp_a1_app.root
+import com.nyp.mgp_a1_app.state.Tab
+import com.nyp.mgp_a1_app.state.Route
 
 class NavigationViewModel : ViewModel() {
     private val _stack = mutableStateListOf<Route>(Route.Home)
@@ -24,3 +24,4 @@ class NavigationViewModel : ViewModel() {
     // Call this function when logging out (AccountPage)
     fun resetNavigation() { _stack.clear(); _stack.add(Route.Home) }
 }
+

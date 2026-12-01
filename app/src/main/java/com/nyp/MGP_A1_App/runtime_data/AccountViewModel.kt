@@ -1,38 +1,48 @@
 package com.nyp.mgp_a1_app.runtime_data
 
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nyp.mgp_a1_app.state.AccountState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class AccountViewModel : ViewModel() {
-    var state: AccountState = AccountState.LoggedOut
-        private set
+    private val _state = MutableStateFlow<AccountState>(AccountState.LoggedOut)
+    val state = _state.asStateFlow()
+
     var account = Account()
         private set
 
     fun login(username: String, password: String) {
+
+        if (_state == AccountState.Loading)
+            return
+        _state.value = AccountState.Loading
+
         viewModelScope.launch {
-            state = AccountState.Loading
 
             val result = AccountAPI.login(username, password);
             if (result.value != null) {
                 account = result.value
-                state = AccountState.LoggedIn;
+                _state.value = AccountState.LoggedIn;
             }
             else {
-                state = AccountState.Failed(result.errorMessage);
+                _state.value = AccountState.Failed(result.errorMessage);
             }
         }
     }
 
     fun logout() {
-        state = AccountState.LoggedOut
+        _state.value = AccountState.LoggedOut
         account = Account()
     }
 
     fun login_mockCustom(accountState: AccountState) {
-        state = accountState;
+        _state.value = accountState;
         if (accountState == AccountState.LoggedIn)
             account = Account(1u, "qwerty", "qwerty@email.com", "qwerty123NYP")
     }
