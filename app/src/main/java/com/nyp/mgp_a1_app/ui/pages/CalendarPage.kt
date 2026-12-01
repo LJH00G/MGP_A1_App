@@ -1,5 +1,6 @@
 package com.nyp.mgp_a1_app.ui.pages
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -59,14 +60,17 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import com.nyp.mgp_a1_app.runtime_data.Route
 import com.nyp.mgp_a1_app.runtime_data.Task
 import com.nyp.mgp_a1_app.ui.state.AccountState
+import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
 
+@Serializable
 enum class TimeFilter(val label: String) {
     DAY("Day"),
     WEEK("Week"),
@@ -99,23 +103,20 @@ class CalendarViewModel : ViewModel()
 }
 
 @Composable
-fun CalendarPage(modifier: Modifier = Modifier, viewModel: CalendarViewModel = viewModel(), databaseVM: DatabaseViewModel)
+fun CalendarPage(view: TimeFilter, date: LocalDate, OnViewSelected: (TimeFilter) -> Unit, OnDateClick: (LocalDate) -> Unit, OnDateChange : (LocalDate) -> Unit, modifier: Modifier = Modifier, viewModel: CalendarViewModel = viewModel(), databaseVM: DatabaseViewModel)
 {
-    var selectedView by rememberSaveable { mutableStateOf(TimeFilter.MONTH) }
-    var selectedDate by rememberSaveable { mutableStateOf(LocalDate.now()) }
-
     Column(modifier
         .fillMaxSize()
         .background(MaterialTheme.colorScheme.background)
         .padding(24.dp))
     {
-        SecondaryTabRow(selectedTabIndex = selectedView.ordinal, modifier
+        SecondaryTabRow(selectedTabIndex = view.ordinal, modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))) {
             TimeFilter.entries.forEach {
                     item -> Tab(
-                selected = selectedView == item,
-                onClick = { selectedView = item },
+                selected = view == item,
+                onClick = { OnViewSelected(item) },
                 text = { Text(item.label) }
             )
             }
@@ -123,9 +124,9 @@ fun CalendarPage(modifier: Modifier = Modifier, viewModel: CalendarViewModel = v
 
         Spacer(modifier.size(10.dp))
 
-        when (selectedView) {
+        when (view) {
             TimeFilter.DAY -> {
-                DayView(viewModel.taskList, selectedDate, onDateChange = { selectedDate = it } )
+                DayView(viewModel.taskList, date, onDateChange = OnDateChange )
             }
 
             TimeFilter.WEEK -> {
@@ -133,11 +134,7 @@ fun CalendarPage(modifier: Modifier = Modifier, viewModel: CalendarViewModel = v
             }
 
             TimeFilter.MONTH -> {
-                MonthView(viewModel.taskList, onDateClick = {
-                    date ->
-                        selectedDate = date
-                        selectedView = TimeFilter.DAY
-                })
+                MonthView(viewModel.taskList, onDateClick = OnDateClick)
             }
         }
     }
@@ -301,7 +298,8 @@ fun MonthSection(month: YearMonth, taskCounts: Map<LocalDate, Int>, today: Local
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = "${month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${month.year}",
-            style = MaterialTheme.typography.titleLarge
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface
         )
 
         Spacer(modifier.height(4.dp))
@@ -311,7 +309,8 @@ fun MonthSection(month: YearMonth, taskCounts: Map<LocalDate, Int>, today: Local
                     text = dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
                     modifier = modifier.weight(1f),
                     textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelMedium
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
@@ -365,8 +364,18 @@ fun CalendarPagePreview() {
     ScaffoldingTheme (dynamicColor = false, false) {
         val dataVM = viewModel<DatabaseViewModel>()
         dataVM.accountVM.login_mockCustom(AccountState.LoggedIn)
-        CalendarPage(
-            databaseVM = dataVM
-        )
+        val nav = dataVM.navVM
+        nav.push(Route.Calendar())
+        val route = nav.current
+        if (route is Route.Calendar) {
+            CalendarPage(
+                view = route.view,
+                date = LocalDate.ofEpochDay(route.epochDay),
+                OnViewSelected = { nav.push(route.copy(view = it)) },
+                OnDateClick = { nav.push(Route.Calendar(TimeFilter.DAY, it.toEpochDay())) },
+                OnDateChange = { nav.replaceTop(route.copy(epochDay = it.toEpochDay())) },
+                databaseVM = dataVM
+            )
+        }
     }
 }
