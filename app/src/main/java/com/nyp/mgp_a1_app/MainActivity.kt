@@ -24,13 +24,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
+import com.nyp.mgp_a1_app.runtime_data.Route
 import com.nyp.mgp_a1_app.ui.pages.LoginPage
 import com.nyp.mgp_a1_app.ui.pages.HomePage
 import com.nyp.mgp_a1_app.ui.pages.AccountPage
 import com.nyp.mgp_a1_app.ui.pages.CalendarPage
 import com.nyp.mgp_a1_app.ui.pages.ProjectPage
-import com.nyp.mgp_a1_app.state.AccountState
+import com.nyp.mgp_a1_app.ui.pages.TimeFilter
+import com.nyp.mgp_a1_app.ui.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
+import java.time.LocalDate
 
 /**
  * The four bottom tabs. An enum keeps the list in one place — add a tab here
@@ -41,6 +44,13 @@ enum class Tab(val label: String, @param:DrawableRes val icon: Int) {
     PAGE2("Page 2", R.drawable.ic_email),
     PAGE3("Page 3", R.drawable.ic_list),
     PAGE4("Page 4", R.drawable.ic_star)
+}
+
+fun Tab.root(): Route = when (this) {
+    Tab.PAGE1 -> Route.Home
+    Tab.PAGE2 -> Route.Projects
+    Tab.PAGE3 -> Route.Calendar()
+    Tab.PAGE4 -> Route.Account
 }
 
 class MainActivity : ComponentActivity() {
@@ -68,13 +78,20 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
     // rememberSaveable, not remember: the selected tab must survive a rotation.
     var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
 
+    val nav = databaseVM.navVM
+    val route = nav.current
+
+    BackHandler(enabled = nav.canPop) {
+        nav.pop()
+    }
+
     Scaffold(
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
+                        selected = route.tab == tab,
+                        onClick = { nav.switchTab(tab) },
                         icon = {
                             // Icon() tints the image with the theme colour,
                             // which is what gives you selected / unselected
@@ -103,11 +120,18 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
         // Use the padding Scaffold gives you, or your content hides behind
         // the navigation bar.
         Box(Modifier.padding(padding).fillMaxSize()) {
-            when (selectedTab) {
-                Tab.PAGE1 -> HomePage(databaseVM = databaseVM)
-                Tab.PAGE2 -> ProjectPage(databaseVM = databaseVM)
-                Tab.PAGE3 -> CalendarPage(databaseVM = databaseVM)
-                Tab.PAGE4 -> AccountPage(databaseVM = databaseVM)
+            when (route) {
+                Route.Home -> HomePage(databaseVM = databaseVM)
+                Route.Projects -> ProjectPage()
+                is Route.Calendar -> CalendarPage(
+                    view = route.view,
+                    date = LocalDate.ofEpochDay(route.epochDay),
+                    OnViewSelected = { nav.push(route.copy(view = it)) },
+                    OnDateClick = { nav.push(Route.Calendar(TimeFilter.DAY, it.toEpochDay())) },
+                    OnDateChange = { nav.replaceTop(route.copy(epochDay = it.toEpochDay())) },
+                    databaseVM = databaseVM
+                )
+                Route.Account -> AccountPage()
             }
         }
     }
