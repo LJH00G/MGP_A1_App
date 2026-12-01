@@ -4,6 +4,6 @@ import androidx.lifecycle.ViewModel
 
 class DatabaseViewModel : ViewModel() {
 
-    var accountVM: AccountViewModel = AccountViewModel()
+    val accountVM: AccountViewModel = AccountViewModel()
 
 }

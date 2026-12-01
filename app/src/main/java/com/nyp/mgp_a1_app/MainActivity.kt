@@ -113,9 +113,9 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (selectedTab) {
                 Tab.PAGE1 -> HomePage(databaseVM = databaseVM)
-                Tab.PAGE2 -> ProjectPage()
+                Tab.PAGE2 -> ProjectPage(databaseVM = databaseVM)
                 Tab.PAGE3 -> CalendarPage(databaseVM = databaseVM)
-                Tab.PAGE4 -> AccountPage()
+                Tab.PAGE4 -> AccountPage(databaseVM = databaseVM)
             }
         }
     }

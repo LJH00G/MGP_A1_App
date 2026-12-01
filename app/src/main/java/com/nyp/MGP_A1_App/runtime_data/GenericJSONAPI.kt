@@ -42,25 +42,38 @@ object GenericJSONAPI {
             readTimeout = timeoutMS
         }
 
+        println("getDataFromJSON() | start\n" +
+                "trying to get JSON from endpoint \"$endpoint\"\n" +
+                "timeout in $timeoutMS ms")
+
         try {
             val body = connection.inputStream.bufferedReader().use { it.readText() }
+
+            println("received buffer, now parsing JSON")
             val value = parser(JSONObject(body))
 
+            println("parse finished, now validating result (if any)")
             if (validator(value))
                 return@withContext GenericResult(value)
             GenericResult(errorMessage = validateErrorMessage)
 
         } catch (e: JSONException) {
+            println(e.message)
             GenericResult(errorMessage = "application error occurred, please update the app")
         } catch (e: SocketTimeoutException) {
+            println(e.message)
             GenericResult(errorMessage = "connection timeout, please try again later")
         } catch (e: SSLException) {
+            println(e.message)
             GenericResult(errorMessage = "cannot connect to server, please try again later")
         } catch (e: IOException) {
+            println(e.message)
             GenericResult(errorMessage = "network error occurred please try again later")
         } catch (e: Exception) {
+            println(e.message)
             GenericResult(errorMessage = "unknown error occurred, please try again later")
         } finally {
+            println("getDataFromJSON() | end\n")
             connection.disconnect()
         }
     }

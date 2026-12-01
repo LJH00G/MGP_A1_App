@@ -15,15 +15,6 @@ object AccountAPI {
     private const val ENDPOINT = "https://azjhac.mockapi.dog"
     private const val TIMEOUT_MS = 10_000
 
-    /* json
-    {
-        "id": 0,
-        "username": "qwerty",
-        "email": "qwerty@email.com",
-        "password": "qwerty123NYP"
-    }
-    */
-
     /**
      * connects to network
      */
@@ -31,18 +22,9 @@ object AccountAPI {
         return GenericJSONAPI.getDataFromJSON(
             ENDPOINT,
             TIMEOUT_MS,
-            ::parser,
+            Account::fromJSON,
             { account -> (account.username == username && account.password == password) },
             "username or password is incorrect, please try again"
-        )
-    }
-
-    private fun parser(json: JSONObject): Account {
-        return Account(
-            id = json.getInt("id"),
-            username = json.getString("username"),
-            email = json.getString("email"),
-            password = json.getString("password")
         )
     }
 }
