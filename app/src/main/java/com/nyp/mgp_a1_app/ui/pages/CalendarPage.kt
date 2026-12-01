@@ -102,6 +102,7 @@ class CalendarViewModel : ViewModel()
 fun CalendarPage(modifier: Modifier = Modifier, viewModel: CalendarViewModel = viewModel(), databaseVM: DatabaseViewModel)
 {
     var selectedView by rememberSaveable { mutableStateOf(TimeFilter.MONTH) }
+    var selectedDate by rememberSaveable { mutableStateOf(LocalDate.now()) }
 
     Column(modifier
         .fillMaxSize()
@@ -124,7 +125,7 @@ fun CalendarPage(modifier: Modifier = Modifier, viewModel: CalendarViewModel = v
 
         when (selectedView) {
             TimeFilter.DAY -> {
-                DayView(viewModel.taskList)
+                DayView(viewModel.taskList, selectedDate, onDateChange = { selectedDate = it } )
             }
 
             TimeFilter.WEEK -> {
@@ -132,15 +133,18 @@ fun CalendarPage(modifier: Modifier = Modifier, viewModel: CalendarViewModel = v
             }
 
             TimeFilter.MONTH -> {
-                MonthView(viewModel.taskList)
+                MonthView(viewModel.taskList, onDateClick = {
+                    date ->
+                        selectedDate = date
+                        selectedView = TimeFilter.DAY
+                })
             }
         }
     }
 }
 
 @Composable
-fun DayView(tasks: List<ProjectTask>, modifier: Modifier = Modifier) {
-    var selectedDate by rememberSaveable { mutableStateOf(LocalDate.now()) }
+fun DayView(tasks: List<ProjectTask>, selectedDate: LocalDate, onDateChange: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
     val tasksByHour = rememberSaveable(tasks, selectedDate) { tasks.filter { it.deadline.toLocalDate() == selectedDate } .groupBy { it.deadline.hour } }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = LocalDateTime.now().hour)
     val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -150,7 +154,7 @@ fun DayView(tasks: List<ProjectTask>, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center) {
 
-            Button({selectedDate = selectedDate.minusDays(1)},
+            Button({onDateChange(selectedDate.minusDays(1))},
                 modifier
                 .size(50.dp),
                 contentPadding = PaddingValues(0.dp),
@@ -162,7 +166,7 @@ fun DayView(tasks: List<ProjectTask>, modifier: Modifier = Modifier) {
             Text("$selectedDate", style = MaterialTheme.typography.titleLarge)
             Spacer(modifier.width(20.dp))
 
-            Button({selectedDate = selectedDate.plusDays(1)},
+            Button({onDateChange(selectedDate.plusDays(1))},
                 modifier
                     .size(50.dp),
                 contentPadding = PaddingValues(0.dp),
@@ -192,7 +196,7 @@ fun WeekView(tasks: List<ProjectTask>, modifier: Modifier = Modifier, viewModel:
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center) {
 
-            Button({},
+            Button({ selectedWeek -= 1 },
                 modifier
                     .size(50.dp),
                 contentPadding = PaddingValues(0.dp),
@@ -204,7 +208,7 @@ fun WeekView(tasks: List<ProjectTask>, modifier: Modifier = Modifier, viewModel:
             Text("Week $selectedWeek", style = MaterialTheme.typography.titleLarge)
             Spacer(modifier.width(20.dp))
 
-            Button({},
+            Button({ selectedWeek += 1 },
                 modifier
                     .size(50.dp),
                 contentPadding = PaddingValues(0.dp),
@@ -223,7 +227,7 @@ fun WeekView(tasks: List<ProjectTask>, modifier: Modifier = Modifier, viewModel:
 }
 
 @Composable
-fun MonthView(tasks: List<ProjectTask>, modifier: Modifier = Modifier) {
+fun MonthView(tasks: List<ProjectTask>, onDateClick: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
     val today = LocalDate.now()
     val taskCounts = remember(tasks) { tasks.groupingBy { it.deadline.toLocalDate() }.eachCount() }
     val months = remember { (1..12).map { YearMonth.of(today.year, it) } }
@@ -235,7 +239,7 @@ fun MonthView(tasks: List<ProjectTask>, modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)) {
         items(months, key = { it.toString() } ) {
-            month -> MonthSection(month = month, taskCounts = taskCounts, today = today)
+            month -> MonthSection(month = month, taskCounts = taskCounts, today = today, onDateClick = onDateClick)
         }
     }
 }
@@ -290,7 +294,7 @@ fun DayColumn(day: Int, tasks: List<ProjectTask>, modifier: Modifier = Modifier)
 }
 
 @Composable
-fun MonthSection(month: YearMonth, taskCounts: Map<LocalDate, Int>, today: LocalDate, modifier: Modifier = Modifier) {
+fun MonthSection(month: YearMonth, taskCounts: Map<LocalDate, Int>, today: LocalDate, onDateClick: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
     val leadingBlanks = month.atDay(1).dayOfWeek.value - 1
     val cells = remember(month) { List(leadingBlanks) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) } }
 
@@ -322,6 +326,7 @@ fun MonthSection(month: YearMonth, taskCounts: Map<LocalDate, Int>, today: Local
                             date = date,
                             taskCount = taskCounts[date] ?: 0,
                             isToday = date == today,
+                            onClick = { onDateClick(date) },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -334,13 +339,13 @@ fun MonthSection(month: YearMonth, taskCounts: Map<LocalDate, Int>, today: Local
 }
 
 @Composable
-fun DataCell(date: LocalDate, taskCount: Int, isToday: Boolean, modifier: Modifier = Modifier) {
+fun DataCell(date: LocalDate, taskCount: Int, isToday: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val intensity = minOf(taskCount, 4) / 4f
     val containerColor = lerp(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.primary, intensity)
     val contentColor = if (intensity >= 0.5f) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
 
     Button(
-        onClick = {},
+        onClick = onClick,
         modifier.aspectRatio(1f),
         shape = RoundedCornerShape(6.dp),
         contentPadding = PaddingValues(0.dp),
