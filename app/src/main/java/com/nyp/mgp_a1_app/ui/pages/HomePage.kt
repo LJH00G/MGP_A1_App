@@ -29,7 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import androidx.compose.ui.draw.rotate
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
-import com.nyp.mgp_a1_app.ui.state.AccountState
+import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 import java.time.LocalDateTime
 

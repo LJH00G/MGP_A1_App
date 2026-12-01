@@ -13,13 +13,19 @@ import javax.net.ssl.SSLException
 object AccountAPI {
 
     private const val ENDPOINT = "https://azjhac.mockapi.dog"
+    /*{
+        "id": 1,
+        "username": "qwerty",
+        "email": "qwerty@email.com",
+        "password": "qwerty123NYP"
+    }*/
     private const val TIMEOUT_MS = 10_000
 
-    /**
-     * connects to network
-     */
-    suspend fun login(username: String, password: String): GenericJSONAPI.GenericResult<Account> {
-        return GenericJSONAPI.getDataFromJSON(
+    suspend fun login(
+        username: String,
+        password: String
+    ): GenericJSONAPI.GenericResult<Account> = withContext(Dispatchers.IO) {
+        GenericJSONAPI.getDataFromJSON(
             ENDPOINT,
             TIMEOUT_MS,
             Account::fromJSON,

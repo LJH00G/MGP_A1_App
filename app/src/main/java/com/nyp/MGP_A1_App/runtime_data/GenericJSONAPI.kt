@@ -16,6 +16,10 @@ object GenericJSONAPI {
         val value: T? = null,
         val errorMessage: String = ""
     )
+    data class Result(
+        val value: Boolean,
+        val errorMessage: String = ""
+    )
 
     /**
      * connects to network and switch to IO thread to retrieve json from [endpoint]
@@ -77,4 +81,13 @@ object GenericJSONAPI {
             connection.disconnect()
         }
     }
+
+    suspend fun UploadJSON_mock(
+        endpoint: String,
+        timeoutMS: Int,
+        jsonObj: JSONObject
+    ): Result = withContext(Dispatchers.IO) {
+        Result(true)
+    }
+
 }

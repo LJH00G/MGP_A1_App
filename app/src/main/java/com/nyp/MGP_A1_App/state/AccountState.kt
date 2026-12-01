@@ -1,4 +1,4 @@
-package com.nyp.mgp_a1_app.ui.state
+package com.nyp.mgp_a1_app.state
 
 import com.nyp.mgp_a1_app.runtime_data.Account
 

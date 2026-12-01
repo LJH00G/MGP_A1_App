@@ -1,4 +1,4 @@
-package com.nyp.mgp_a1_app.ui.state
+package com.nyp.mgp_a1_app.state
 
 import androidx.annotation.DrawableRes
 import com.nyp.mgp_a1_app.R

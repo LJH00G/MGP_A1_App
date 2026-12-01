@@ -5,31 +5,48 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.nyp.mgp_a1_app.runtime_data.AccountViewModel
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
-import com.nyp.mgp_a1_app.ui.state.AccountState
+import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 
 @Composable
 fun AccountPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 {
     Column (
-        modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp)
+        modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(24.dp)
     )
     {
+        Column(
+            modifier.fillMaxWidth().padding(20.dp)
+        ) {
+            Text(
+                databaseVM.accountVM.account.username,
+                color = MaterialTheme.colorScheme.onSecondary,
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                databaseVM.accountVM.account.email,
+                color = MaterialTheme.colorScheme.onSecondary,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Light
+            )
+        }
 
-
-
-        Text(
-            databaseVM.accountVM.account.username,
-            color = MaterialTheme.colorScheme.onSecondary,
-            style = MaterialTheme.typography.headlineLarge
+        Box(
+            modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(MaterialTheme.colorScheme.onPrimary)
         )
+
     }
 }
 

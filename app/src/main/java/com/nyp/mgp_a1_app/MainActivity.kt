@@ -1,15 +1,12 @@
 package com.nyp.mgp_a1_app
 
-import android.accounts.Account
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.materialIcon
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -18,7 +15,6 @@ import androidx.compose.material3.NavigationBarItemColors
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,16 +22,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.nyp.mgp_a1_app.runtime_data.AccountViewModel
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
 import com.nyp.mgp_a1_app.ui.pages.LoginPage
 import com.nyp.mgp_a1_app.ui.pages.HomePage
 import com.nyp.mgp_a1_app.ui.pages.AccountPage
 import com.nyp.mgp_a1_app.ui.pages.CalendarPage
 import com.nyp.mgp_a1_app.ui.pages.ProjectPage
-import com.nyp.mgp_a1_app.ui.state.AccountState
+import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 
 /**
@@ -63,9 +57,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AppScaffold(databaseVM: DatabaseViewModel) {
 
-    val accountState by databaseVM.accountVM.state.collectAsState()
-
-    if (accountState is AccountState.LoggedIn)
+    if (databaseVM.accountVM.state is AccountState.LoggedIn)
         MainScaffold(databaseVM)
     else
         LoginPage(accountVM = databaseVM.accountVM)

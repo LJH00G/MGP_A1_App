@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
@@ -44,15 +43,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nyp.mgp_a1_app.R
 import com.nyp.mgp_a1_app.runtime_data.AccountViewModel
-import com.nyp.mgp_a1_app.ui.state.AccountState
+import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.nyp.mgp_a1_app.ui.state.cyclePasswordState
-import com.nyp.mgp_a1_app.ui.state.PasswordState
+import com.nyp.mgp_a1_app.state.cyclePasswordState
+import com.nyp.mgp_a1_app.state.PasswordState
 
 @Composable
 fun LoginPage(modifier: Modifier = Modifier, accountVM: AccountViewModel) {
@@ -60,7 +58,7 @@ fun LoginPage(modifier: Modifier = Modifier, accountVM: AccountViewModel) {
     var usernameFieldInput by rememberSaveable { mutableStateOf("") }
     var passwordFieldInput by rememberSaveable { mutableStateOf("") }
     var passwordState by remember { mutableStateOf(PasswordState.NOT_VISIBLE) }
-    val accountState by accountVM.state.collectAsState()
+    val accountState = accountVM.state
 
     Column(
         modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp),

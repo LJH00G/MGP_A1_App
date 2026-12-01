@@ -1,7 +1,10 @@
 package com.nyp.mgp_a1_app.runtime_data
 
+import com.nyp.mgp_a1_app.state.ProjectSyncState
 import com.nyp.mgp_a1_app.utility.getArray
 import com.nyp.mgp_a1_app.utility.getMutableList
+import com.nyp.mgp_a1_app.utility.toJSON
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -26,6 +29,17 @@ data class Task(
                 tagFlags = jsonObj.getInt("tagFlags").toUByte(),
                 done = jsonObj.getBoolean("done")
             )
+        }
+    }
+
+    fun toJSON(): JSONObject {
+        return JSONObject().apply {
+            put("name", name)
+            put("description", description)
+            put("startDate", startDate)
+            put("endDate", endDate)
+            put("tagFlags", tagFlags)
+            put("done", done)
         }
     }
 
@@ -60,22 +74,20 @@ data class Task(
 
 }
 
-/* json
-{
-    "name": 0,
-    "description": "qwerty",
+/*{
+    "name": "Default Task",
+    "description": "Default Description",
     "startDate": "2026-12-01T12:30:30",
     "endDate": "2026-12-02T12:30:30",
     "tagFlags": 1,
     "done": false
-}
-*/
+}*/
 
 
 data class ProjectColumn(
     var name: String = "",
-    var taskList: MutableList<Task> = mutableListOf(),
-    var order: Order = Order.CUSTOM
+    var order: Order = Order.CUSTOM,
+    var taskList: MutableList<Task> = mutableListOf()
 ) {
     enum class Order() {
         ASCENDING,
@@ -88,61 +100,98 @@ data class ProjectColumn(
         fun fromJSON(jsonObj: JSONObject): ProjectColumn {
             return ProjectColumn(
                 name = jsonObj.getString("name"),
+                order = Order.entries[jsonObj.getInt("order")],
                 taskList = jsonObj.getJSONArray("taskList").getMutableList { any ->
                     if (any is JSONObject) Task.fromJSON(any) else Task()
-                },
-                order = Order.entries[jsonObj.getInt("order")],
+                }
             )
+        }
+    }
+
+    fun toJSON(): JSONObject {
+        return JSONObject().apply {
+            put("name", name)
+            put("order", order.ordinal)
+            put("taskList", taskList.toJSON { task ->
+                task.toJSON()
+            })
         }
     }
 
 }
 
-/* json
-{
+/*{
     "name": "Default Column",
+    "order": 2,
     "taskList": [
         { see Task }
-    ],
-    "order": 2
-}
-*/
+    ]
+}*/
 
 
 data class Project(
+    val id: UInt = 0u,
     var name: String = "",
     var description: String = "",
     var versionID: UInt = 0u,
+    var done: Boolean = false,
+    var pinned: Boolean = false,
     val tagLabels: Array<String> = Array(ProjectTag.TOTAL_TAGS) { "" },
     var columnList: MutableList<ProjectColumn> = mutableListOf(ProjectColumn("ToDo")),
-    var done: Boolean = false,
-    var pinned: Boolean = false
+    var syncState: ProjectSyncState = ProjectSyncState.Synced
 ) {
 
     companion object {
+
+        const val INVALID_ID = 0u
+        const val INVALID_VERSION_ID = 0u
+
         fun fromJSON(jsonObj: JSONObject): Project {
             return Project(
+                id = jsonObj.getInt("id").toUInt(),
                 name = jsonObj.getString("name"),
                 description = jsonObj.getString("description"),
                 versionID = jsonObj.getInt("versionID").toUInt(),
+                done = jsonObj.getBoolean("done"),
+                pinned = jsonObj.getBoolean("pinned"),
                 tagLabels = jsonObj.getJSONArray("tagLabels").getArray { any ->
                     any as? String ?: ""
                 },
                 columnList = jsonObj.getJSONArray("columnList").getMutableList { any ->
                     if (any is JSONObject) ProjectColumn.fromJSON(any) else ProjectColumn()
-                },
-                done = jsonObj.getBoolean("done"),
-                pinned = jsonObj.getBoolean("pinned")
+                }
             )
         }
     }
+
+    fun toJSON(): JSONObject {
+        return JSONObject().apply {
+            put("id", id)
+            put("name", name)
+            put("description", description)
+            put("versionID", versionID)
+            put("done", done)
+            put("pinned", pinned)
+            put("tagLabels", JSONArray(tagLabels))
+            put("columnList", columnList.toJSON { column ->
+                column.toJSON()
+            })
+        }
+    }
+
+    fun valid(): Boolean {
+        return id != INVALID_ID && versionID != INVALID_VERSION_ID
+    }
+
 }
 
-/* json
-{
+/*{
+    "id": 1,
     "name": "Default Project",
     "description": "Default Description",
-    "versionID": 0,
+    "versionID": 1,
+    "done": false,
+    "pinned": false,
     "tagLabels": [
         "red",
         "orange",
@@ -155,8 +204,5 @@ data class Project(
     ],
     "columnList": [
         { see ProjectColumn }
-    ],
-    "done": false,
-    "pinned": false
-}
-*/
+    ]
+}*/
