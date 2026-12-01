@@ -51,7 +51,7 @@ import com.nyp.mgp_a1_app.runtime_data.AccountViewModel
 import com.nyp.mgp_a1_app.ui.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.nyp.mgp_a1_app.ui.state.CyclePasswordState
+import com.nyp.mgp_a1_app.ui.state.cyclePasswordState
 import com.nyp.mgp_a1_app.ui.state.PasswordState
 
 @Composable
@@ -139,7 +139,7 @@ fun LoginPage(modifier: Modifier = Modifier, accountVM: AccountViewModel) {
                         Icon(
                             painterResource(passwordState.icon),
                             passwordState.label,
-                            modifier.clickable() { passwordState = CyclePasswordState(passwordState) }
+                            modifier.clickable() { passwordState = cyclePasswordState(passwordState) }
                         )
                     },
                     singleLine = true,

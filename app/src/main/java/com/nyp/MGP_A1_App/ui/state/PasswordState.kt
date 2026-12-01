@@ -8,6 +8,6 @@ enum class PasswordState(val label: String, @param:DrawableRes val icon: Int) {
     NOT_VISIBLE("Not Visible", R.drawable.ic_not_visible)
 }
 
-fun CyclePasswordState(passwordState: PasswordState): PasswordState{
+fun cyclePasswordState(passwordState: PasswordState): PasswordState{
     return if (passwordState == PasswordState.VISIBLE) PasswordState.NOT_VISIBLE else PasswordState.VISIBLE;
 }
