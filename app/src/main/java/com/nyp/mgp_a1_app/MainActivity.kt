@@ -1,14 +1,11 @@
 package com.nyp.mgp_a1_app
 
+import android.app.Activity
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,12 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
@@ -41,13 +36,13 @@ import com.nyp.mgp_a1_app.ui.pages.CalendarPage
 import com.nyp.mgp_a1_app.ui.pages.ProjectPage
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.state.Tab
-import com.nyp.mgp_a1_app.ui.pages.PopupExitApp
+import com.nyp.mgp_a1_app.ui.pages.ExitAppDialog
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
-
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         setContent {
             val dbVM = DatabaseViewModel()
             dbVM.accountVM.login_mockCustom(AccountState.LoggedIn)
@@ -74,8 +69,9 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
     println("compose MainScaffold")
 
     // rememberSaveable, not remember: the selected tab must survive a rotation.
-
-    var showExitPopup by remember { mutableStateOf(false) }
+    var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
+    val context = LocalContext.current
+    var showExit by rememberSaveable { mutableStateOf(false) }
 
     val dVM = databaseVM.directoryVM
     var selectedTab by dVM.states.mainTab
@@ -138,18 +134,12 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
         }
     }
 
-    AnimatedVisibility(
-        visible = showExitPopup,
-        enter = fadeIn(),
-        exit = fadeOut()
-    ) {
-        Box(Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.5f))
-            .pointerInput(Unit) { detectTapGestures {} } )
+    if (showExit) {
+        ExitAppDialog(
+            onDismiss = { showExit = false },
+            onConfirmExit = { (context as? Activity)?.finish() }
+        )
     }
-
-    if (showExitPopup) PopupExitApp(onValueChange = { showExitPopup = false } )
 }
 
 @Preview

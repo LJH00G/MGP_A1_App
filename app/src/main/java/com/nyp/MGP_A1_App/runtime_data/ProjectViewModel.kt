@@ -141,17 +141,17 @@ class ProjectViewModel : ViewModel() {
         }
     }
 
-    fun getSortedTaskList() : SnapshotStateList<Task> {
-        val taskList = mutableStateListOf<Task>()
+    fun getSortedTaskList() : List<TaskRelation> {
+        val taskList = mutableListOf<TaskRelation>()
         for (project in projectList) {
             for (column in project.columnList) {
                 for (task in column.taskList) {
-                    taskList.add(task)
+                    taskList.add(TaskRelation(task, column, project))
                 }
             }
         }
 
-        taskList.sortedBy { it.endDate }
+        taskList.sortedBy { it.task.endDate }
         return taskList
     }
 }

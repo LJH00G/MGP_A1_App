@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -27,11 +28,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import androidx.compose.ui.draw.rotate
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
-import com.nyp.mgp_a1_app.runtime_data.ProjectColumn
-import com.nyp.mgp_a1_app.runtime_data.Task
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
-import kotlin.collections.mutableListOf
 
 enum class ScopePeek(val label: String) {
     PROJECT("Project"),
@@ -42,16 +40,16 @@ enum class ScopePeek(val label: String) {
 fun HomePage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 { // Main Column
     var selectedScope by rememberSaveable { mutableStateOf(ScopePeek.PROJECT) }
-    val tasksPerProject: MutableList<MutableList<MutableList<Task>>> = mutableListOf()
-    for (i in 0..< databaseVM.projectVM.projectList.count()) {
-        tasksPerProject.add(mutableListOf())
-        for (j in 0..< databaseVM.projectVM.projectList[i].columnList.count()) {
-            tasksPerProject[i].add(mutableListOf())
-            for (k in 0..< databaseVM.projectVM.projectList[i].columnList[j].taskList.count()) {
-                tasksPerProject[i][j].add(databaseVM.projectVM.projectList[i].columnList[j].taskList[k])
-            }
-        }
-    }
+    //val tasksPerProject: MutableList<MutableList<MutableList<Task>>> = mutableListOf()
+    //for (i in 0..< databaseVM.projectVM.projectList.count()) {
+        //tasksPerProject.add(mutableListOf())
+        //for (j in 0..< databaseVM.projectVM.projectList[i].columnList.count()) {
+            //tasksPerProject[i].add(mutableListOf())
+            //for (k in 0..< databaseVM.projectVM.projectList[i].columnList[j].taskList.count()) {
+                //tasksPerProject[i][j].add(databaseVM.projectVM.projectList[i].columnList[j].taskList[k])
+            //}
+        //}
+    //}
 
     Column(modifier
         .fillMaxSize()
@@ -97,7 +95,18 @@ fun HomePage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
                                     MaterialTheme.colorScheme.surface
                                 )
                                 .padding(10.dp)) {
-                                Text(item.name, modifier.padding(5.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Column(modifier.fillMaxSize()) {
+                                    Text(item.task.name, modifier.padding(5.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Row() {
+                                        for (tagColor in item.task.getAllTags(item.project)) {
+                                            Box(modifier
+                                                .padding(PaddingValues(horizontal = 5.dp))
+                                                .size(5.dp)
+                                                .clip(CircleShape)
+                                                .background(tagColor.themedColor.color)) {}
+                                        }
+                                    }
+                                }
                                 }
                                 Spacer(modifier.size(10.dp))
                             }
@@ -209,7 +218,7 @@ fun HomePage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
                                                 MaterialTheme.colorScheme.surface
                                             )
                                             .padding(10.dp)) {
-                                            Text(item.name, modifier.padding(5.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text(item.task.name, modifier.padding(5.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                             Spacer(modifier.size(10.dp))
                                         }
@@ -228,7 +237,7 @@ fun HomePage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 @Preview
 @Composable
 fun HomePagePreview() {
-    ScaffoldingTheme (dynamicColor = false, false) {
+    ScaffoldingTheme (dynamicColor = false, true) {
         val dataVM = viewModel<DatabaseViewModel>()
         dataVM.accountVM.login_mockCustom(AccountState.LoggedIn)
         HomePage(

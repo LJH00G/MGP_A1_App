@@ -9,8 +9,5 @@ data class ThemedColor(
     val light: Color,
     val dark: Color
 ){
-    @Composable
-    fun color(): Color {
-        return if (isSystemInDarkTheme()) dark else light
-    }
+    val color: Color @Composable get() = if (isSystemInDarkTheme()) dark else light
 }

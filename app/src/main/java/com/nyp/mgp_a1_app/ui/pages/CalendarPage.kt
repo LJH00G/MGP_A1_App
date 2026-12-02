@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -59,6 +60,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.nyp.mgp_a1_app.runtime_data.RevertibleState
 import com.nyp.mgp_a1_app.runtime_data.Task
+import com.nyp.mgp_a1_app.runtime_data.TaskRelation
+import com.nyp.mgp_a1_app.state.Route
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.state.TimeFilter
 import java.time.DayOfWeek
@@ -115,7 +118,7 @@ fun CalendarPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
             }
 
             TimeFilter.WEEK -> {
-                WeekView(databaseVM.projectVM.getSortedTaskList().toList())
+                WeekView(databaseVM.projectVM.getSortedTaskList())
             }
 
             TimeFilter.MONTH -> {
@@ -129,8 +132,8 @@ fun CalendarPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 }
 
 @Composable
-fun DayView(tasks: List<Task>, selectedDate: LocalDate, onDateChange: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
-    val tasksByHour = rememberSaveable(tasks, selectedDate) { tasks.filter { it.endDate == selectedDate } .groupBy { it.endDate.hour } }
+fun DayView(tasks: List<TaskRelation>, selectedDate: LocalDate, onDateChange: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+    val tasksByHour = rememberSaveable(tasks, selectedDate) { tasks.filter { it.task.endDate == selectedDate } .groupBy { it.task.endDate.hour } }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = LocalDateTime.now().hour)
     val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
 
@@ -170,9 +173,9 @@ fun DayView(tasks: List<Task>, selectedDate: LocalDate, onDateChange: (LocalDate
 }
 
 @Composable
-fun WeekView(tasks: List<Task>, modifier: Modifier = Modifier) {
+fun WeekView(tasks: List<TaskRelation>, modifier: Modifier = Modifier) {
     var selectedWeek by rememberSaveable { mutableIntStateOf(getWeekOfYear()) }
-    val tasksByDay = remember(tasks, selectedWeek) { tasks.filter {getWeekOfYear(it.endDate.toLocalDate()) == selectedWeek} .groupBy { it.endDate.dayOfWeek } }
+    val tasksByDay = remember(tasks, selectedWeek) { tasks.filter {getWeekOfYear(it.task.endDate.toLocalDate()) == selectedWeek} .groupBy { it.task.endDate.dayOfWeek } }
     val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = LocalDateTime.now().dayOfWeek.value)
 
@@ -212,9 +215,9 @@ fun WeekView(tasks: List<Task>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun MonthView(tasks: List<Task>, onDateClick: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+fun MonthView(tasks: List<TaskRelation>, onDateClick: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
     val today = LocalDate.now()
-    val taskCounts = remember(tasks) { tasks.groupingBy { it.endDate.toLocalDate() }.eachCount() }
+    val taskCounts = remember(tasks) { tasks.groupingBy { it.task.endDate.toLocalDate() }.eachCount() }
     val previousMonths = (1..12).map { YearMonth.of(today.year - 1, it) }
     val currentMonths = (1..12).map { YearMonth.of(today.year, it) }
     val nextMonths = (1..12).map { YearMonth.of(today.year + 1, it) }
@@ -233,7 +236,7 @@ fun MonthView(tasks: List<Task>, onDateClick: (LocalDate) -> Unit, modifier: Mod
 }
 
 @Composable
-fun HourRow(hour: Int, tasks: List<Task>, modifier: Modifier = Modifier) {
+fun HourRow(hour: Int, tasks: List<TaskRelation>, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text = LocalTime.of(hour, 0).format(DateTimeFormatter.ofPattern("h a")),
             modifier.width(64.dp).padding(8.dp),
@@ -242,13 +245,22 @@ fun HourRow(hour: Int, tasks: List<Task>, modifier: Modifier = Modifier) {
         LazyRow(modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(horizontal = 8.dp)) {
-            items (tasks) { task ->
+            items (tasks) { item ->
                 Box(modifier
                     .clip(RoundedCornerShape(16.dp))
                     .background(MaterialTheme.colorScheme.onSurfaceVariant)
                     .padding(horizontal = 12.dp, vertical = 8.dp)) {
 
-                    Text(task.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.surfaceVariant)
+                    Text(item.task.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.surfaceVariant)
+                    Row() {
+                        for (tagColor in item.task.getAllTags(item.project)) {
+                            Box(modifier
+                                .padding(PaddingValues(horizontal = 5.dp))
+                                .size(5.dp)
+                                .clip(CircleShape)
+                                .background(tagColor.themedColor.color)) {}
+                        }
+                    }
                 }
             }
         }
@@ -256,7 +268,7 @@ fun HourRow(hour: Int, tasks: List<Task>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun DayColumn(day: Int, tasks: List<Task>, modifier: Modifier = Modifier) {
+fun DayColumn(day: Int, tasks: List<TaskRelation>, modifier: Modifier = Modifier) {
     Column(modifier
         .fillMaxHeight()
         .widthIn(min = 100.dp)
@@ -269,12 +281,21 @@ fun DayColumn(day: Int, tasks: List<Task>, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(horizontal = 8.dp)) {
             items(tasks) {
-                task -> Box(
+                item -> Box(
                     modifier.clip(RoundedCornerShape(16.dp))
                         .background(MaterialTheme.colorScheme.onSurfaceVariant)
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
-                    Text(task.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.surfaceVariant)
+                    Text(item.task.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.surfaceVariant)
+                    Row() {
+                        for (tagColor in item.task.getAllTags(item.project)) {
+                            Box(modifier
+                                .padding(PaddingValues(horizontal = 5.dp))
+                                .size(5.dp)
+                                .clip(CircleShape)
+                                .background(tagColor.themedColor.color)) {}
+                        }
+                    }
                 }
             }
         }
