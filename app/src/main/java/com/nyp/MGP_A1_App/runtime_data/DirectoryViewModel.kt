@@ -45,13 +45,15 @@ data class Directory(
                 if (stack[i].storedState is T)
                     foundIt = i
 
-            if (foundIt != -1) {
+            if (foundIt == -1) {
                 println("trying to append state to stack")
 
-                val childType = stack.last().storedState.childStateType
-                    ?: throw IllegalStateException("trying to append state but existingStack.last().storedState does not have a child state")
-                if (!childType.isInstance(directoryState.storedState))
-                    throw IllegalArgumentException("trying to append state but directoryState.storedState is not a child state of existingStack.last().storedState")
+                if (stack.isNotEmpty()) {
+                    val childType = stack.last().storedState.childStateType
+                        ?: throw IllegalStateException("trying to append state but existingStack.last().storedState does not have a child state")
+                    if (!childType.isInstance(directoryState.storedState))
+                        throw IllegalArgumentException("trying to append state but directoryState.storedState is not a child state of existingStack.last().storedState")
+                }
 
                 stack.add(directoryState)
                 println("appended")
@@ -60,6 +62,8 @@ data class Directory(
                 val subDirectoryStates = stack.subList(foundIt, stack.size)
                 println("removed subDirectoryStates: $subDirectoryStates")
                 subDirectoryStates.clear()
+
+                stack.add(directoryState)
             }
 
             println("Directory.create() | regenerate directory finished, result stack: $stack")
@@ -88,18 +92,19 @@ class DirectoryViewModel : ViewModel() {
     private val directoryStack = mutableListOf<Directory>()
     private val tempDirectories = mutableListOf<Directory>()
     val topDirectory: Directory get() = directoryStack.last()
+    val topDirectoryTemp: Directory get() = tempDirectories.last()
     val topIndex get() = directoryStack.size - 1
     val topIndexTemp get() = tempDirectories.size - 1
 
     val revertType get() = if (topIndex >= 1) RevertType.REVERT else RevertType.EXIT
 
     /**
-     * required to make sure current state is always stored
+     * required to make sure current state is always stored, and all public val are valid
      */
     inline fun <reified T : I_DirectoryState> trySetDefaultDirectoryState(directoryState: RevertibleState<T>) {
         if (topIndex < 0)
             init(directoryState)
-        else if (!topDirectory.contains<T>())
+        else if (!topDirectoryTemp.contains<T>())
             push(directoryState)
     }
 
@@ -107,7 +112,7 @@ class DirectoryViewModel : ViewModel() {
         push(Directory.create(listOf(), directoryState))
     }
     inline fun <reified T : I_DirectoryState> push(directoryState: RevertibleState<T>) {
-        push(Directory.create(topDirectory.stateStack, directoryState))
+        push(Directory.create(topDirectoryTemp.stateStack, directoryState))
     }
 
     fun push(directory: Directory) {
@@ -118,6 +123,7 @@ class DirectoryViewModel : ViewModel() {
 
         directoryStack.add(tempDirectories[topIndexTemp])
         tempDirectories.clear()
+        tempDirectories.add(topDirectory)
 
         println("DirectoryViewModel | pushed to stack. current stack size: ${directoryStack.size}, directory: ${directoryStack[topIndex]}")
     }
@@ -132,6 +138,7 @@ class DirectoryViewModel : ViewModel() {
         }
 
         directoryStack.removeAt(topIndex)
+        tempDirectories[0] = topDirectory
 
         println("DirectoryViewModel | popped stack. current stack size: ${directoryStack.size}, directory: ${directoryStack[topIndex]}")
         return true
