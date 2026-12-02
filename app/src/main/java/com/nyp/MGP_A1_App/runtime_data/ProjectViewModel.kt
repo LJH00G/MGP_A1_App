@@ -1,5 +1,7 @@
 package com.nyp.mgp_a1_app.runtime_data
 
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nyp.mgp_a1_app.state.ProjectSyncState
@@ -132,4 +134,17 @@ class ProjectViewModel : ViewModel() {
         }
     }
 
+    fun getSortedTaskList() : SnapshotStateList<Task> {
+        val taskList = mutableStateListOf<Task>()
+        for (project in projectList) {
+            for (column in project.columnList) {
+                for (task in column.taskList) {
+                    taskList.add(task)
+                }
+            }
+        }
+
+        taskList.sortedBy { it.endDate }
+        return taskList
+    }
 }

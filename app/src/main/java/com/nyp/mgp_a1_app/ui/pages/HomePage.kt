@@ -10,7 +10,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -18,7 +17,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nyp.mgp_a1_app.R
 import androidx.compose.material3.Icon
@@ -31,36 +29,14 @@ import androidx.compose.ui.draw.rotate
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
-import java.time.LocalDateTime
 
-data class ProjectTask(var deadline: LocalDateTime, var taskName: String, var taskDescription: String = "")
 enum class ScopePeek(val label: String) {
     PROJECT("Project"),
     TASK("Task")
 }
 
-class HomeViewModel : ViewModel()
-{
-    val sampleTasks = listOf(
-        ProjectTask(LocalDateTime.of(2026, 12, 5, 0, 0, 0), "Finish MGP"),
-        ProjectTask(LocalDateTime.of(2026, 11, 28, 0, 0, 0), "Plan for birthday party"),
-        ProjectTask(LocalDateTime.of(2026, 12, 11, 0, 0, 0), "Create art"),
-        ProjectTask(LocalDateTime.of(2026, 12, 5, 0, 0, 0), "Finish MGP"),
-        ProjectTask(LocalDateTime.of(2026, 11, 28, 0, 0, 0), "Plan for birthday party"),
-        ProjectTask(LocalDateTime.of(2026, 12, 11, 0, 0, 0), "Create art"),
-        ProjectTask(LocalDateTime.of(2026, 12, 5, 0, 0, 0), "Finish MGP"),
-        ProjectTask(LocalDateTime.of(2026, 11, 28, 0, 0, 0), "Plan for birthday party"),
-        ProjectTask(LocalDateTime.of(2026, 12, 11, 0, 0, 0), "Create art"),
-        ProjectTask(LocalDateTime.of(2026, 12, 5, 0, 0, 0), "Finish MGP"),
-        ProjectTask(LocalDateTime.of(2026, 11, 28, 0, 0, 0), "Plan for birthday party"),
-        ProjectTask(LocalDateTime.of(2026, 12, 11, 0, 0, 0), "Create art")
-    )
-
-    val taskList = sampleTasks.sortedBy { it.deadline }.toMutableStateList()
-}
-
 @Composable
-fun HomePage(modifier: Modifier = Modifier, viewModel: HomeViewModel = viewModel(), databaseVM: DatabaseViewModel)
+fun HomePage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 { // Main Column
     var selectedScope by rememberSaveable { mutableStateOf(ScopePeek.PROJECT) }
 
@@ -84,7 +60,7 @@ fun HomePage(modifier: Modifier = Modifier, viewModel: HomeViewModel = viewModel
                     .fillMaxSize()
                     .padding(10.dp))
                 {
-                    Text("${viewModel.taskList.count()}", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+                    Text("${databaseVM.projectVM.getSortedTaskList().count()}", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                     Text("Tasks due", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
                     Spacer(modifier.size(10.dp))
                     Column(
@@ -97,7 +73,7 @@ fun HomePage(modifier: Modifier = Modifier, viewModel: HomeViewModel = viewModel
                         Text("Top Priority", modifier.padding(top = 10.dp), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
                         Spacer(modifier.size(10.dp))
                         LazyColumn(modifier.padding(10.dp)) {
-                            items(viewModel.taskList) {
+                            items(databaseVM.projectVM.getSortedTaskList()) {
                                 item -> Box(modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 40.dp)
@@ -108,7 +84,7 @@ fun HomePage(modifier: Modifier = Modifier, viewModel: HomeViewModel = viewModel
                                     MaterialTheme.colorScheme.surface
                                 )
                                 .padding(10.dp)) {
-                                    Text(item.taskName, modifier.padding(5.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(item.name, modifier.padding(5.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Spacer(modifier.size(10.dp))
                             }
@@ -189,7 +165,7 @@ fun HomePage(modifier: Modifier = Modifier, viewModel: HomeViewModel = viewModel
                             when (selectedScope) {
                                 ScopePeek.PROJECT -> {
                                     LazyColumn(modifier.padding(10.dp)) {
-                                        items(viewModel.taskList) {
+                                        items(databaseVM.projectVM.getSortedTaskList()) {
                                                 item -> Box(modifier
                                             .fillMaxWidth()
                                             .heightIn(min = 40.dp)
@@ -200,13 +176,13 @@ fun HomePage(modifier: Modifier = Modifier, viewModel: HomeViewModel = viewModel
                                                 MaterialTheme.colorScheme.surface
                                             )
                                             .padding(10.dp)) {
-                                            Text(item.taskName, modifier.padding(5.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text(item.name, modifier.padding(5.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                             Spacer(modifier.size(10.dp))
                                         }
                                     }
                                 }
-                                ScopePeek.TASK -> viewModel.taskList
+                                ScopePeek.TASK -> databaseVM.projectVM
                             }
                         }
                     }

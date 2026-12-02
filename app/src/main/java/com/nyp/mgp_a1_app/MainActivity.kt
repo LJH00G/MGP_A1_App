@@ -4,6 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -18,9 +23,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -37,6 +45,7 @@ import com.nyp.mgp_a1_app.ui.pages.ProjectPage
 import com.nyp.mgp_a1_app.ui.pages.TimeFilter
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.state.Tab
+import com.nyp.mgp_a1_app.ui.pages.PopupExitApp
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 import java.time.LocalDate
 
@@ -64,17 +73,18 @@ fun AppScaffold(databaseVM: DatabaseViewModel) {
 @Composable
 fun MainScaffold(databaseVM: DatabaseViewModel) {
     // rememberSaveable, not remember: the selected tab must survive a rotation.
-    var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
+    // var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
+    var showExitPopup by remember { mutableStateOf(false) }
 
     val nav = databaseVM.navVM
     val route = nav.current
 
     if (MockInit.USE_REVERT_BACK)
         BackHandler(enabled = true) {
-            val rbVM = databaseVM.revertBackVM;
+            val rbVM = databaseVM.revertBackVM
             when (rbVM.revertType) {
                 RevertType.REVERT -> rbVM.revert()
-                RevertType.EXIT -> {} // state to enable exit pop up UI
+                RevertType.EXIT -> showExitPopup = true
             }
         }
     else
@@ -136,23 +146,35 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
                 is Route.Calendar -> CalendarPage(
                     view = route.view,
                     date = LocalDate.ofEpochDay(route.epochDay),
-                    OnViewSelected = { nav.push(route.copy(view = it)) },
-                    OnDateClick = { nav.push(Route.Calendar(TimeFilter.DAY, it.toEpochDay())) },
-                    OnDateChange = { nav.replaceTop(route.copy(epochDay = it.toEpochDay())) },
+                    onViewSelected = { nav.push(route.copy(view = it)) },
+                    onDateClick = { nav.push(Route.Calendar(TimeFilter.DAY, it.toEpochDay())) },
+                    onDateChange = { nav.replaceTop(route.copy(epochDay = it.toEpochDay())) },
                     databaseVM = databaseVM
                 )
                 Route.Account -> AccountPage(databaseVM = databaseVM)
             }
         }
     }
+
+    AnimatedVisibility(
+        visible = showExitPopup,
+        enter = fadeIn(),
+        exit = fadeOut()
+    ) {
+        Box(Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.5f))
+            .pointerInput(Unit) { detectTapGestures {} } )
+    }
+
+    if (showExitPopup) PopupExitApp(onValueChange = { showExitPopup = false } )
 }
 
 @Preview
 @Composable
 fun MainActivityPreview() {
-    ScaffoldingTheme(dynamicColor = false, true) {
-
-        val dbVM = DatabaseViewModel();
+    ScaffoldingTheme(dynamicColor = false, false) {
+        val dbVM = DatabaseViewModel()
         MainScaffold(dbVM)
     }
 }

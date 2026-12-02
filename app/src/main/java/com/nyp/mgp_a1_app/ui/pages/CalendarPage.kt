@@ -34,14 +34,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
@@ -58,6 +56,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import com.nyp.mgp_a1_app.runtime_data.Task
 import com.nyp.mgp_a1_app.state.Route
 import com.nyp.mgp_a1_app.state.AccountState
 import kotlinx.serialization.Serializable
@@ -74,46 +73,28 @@ enum class TimeFilter(val label: String) {
     MONTH("Month")
 }
 
-class CalendarViewModel : ViewModel()
-{
-    val sampleTasks = listOf(
-        ProjectTask(LocalDateTime.of(2026, 12, 5, 0, 0, 0), "Finish MGP"),
-        ProjectTask(LocalDateTime.of(2026, 11, 28, 0, 0, 0), "Plan for birthday party"),
-        ProjectTask(LocalDateTime.of(2026, 12, 11, 0, 0, 0), "Create art"),
-        ProjectTask(LocalDateTime.of(2026, 12, 5, 0, 0, 0), "Finish MGP"),
-        ProjectTask(LocalDateTime.of(2026, 11, 28, 0, 0, 0), "Plan for birthday party"),
-        ProjectTask(LocalDateTime.of(2026, 12, 11, 0, 0, 0), "Create art"),
-        ProjectTask(LocalDateTime.of(2026, 12, 5, 0, 0, 0), "Finish MGP"),
-        ProjectTask(LocalDateTime.of(2026, 11, 28, 0, 0, 0), "Plan for birthday party"),
-        ProjectTask(LocalDateTime.of(2026, 12, 11, 0, 0, 0), "Create art"),
-        ProjectTask(LocalDateTime.of(2026, 12, 5, 0, 0, 0), "Finish MGP"),
-        ProjectTask(LocalDateTime.of(2026, 11, 28, 0, 0, 0), "Plan for birthday party"),
-        ProjectTask(LocalDateTime.of(2026, 12, 11, 0, 0, 0), "Create art")
-    )
-
-    val taskList = sampleTasks.sortedBy { it.deadline }.toMutableStateList()
-
-    fun getWeekOfYear(date: LocalDate = LocalDate.now()): Int {
-        val weekFields = WeekFields.of(Locale.getDefault())
-        return date.get(weekFields.weekOfYear())
-    }
+fun getWeekOfYear(date: LocalDate = LocalDate.now()): Int {
+    val weekFields = WeekFields.of(Locale.getDefault())
+    return date.get(weekFields.weekOfYear())
 }
 
 @Composable
-fun CalendarPage(view: TimeFilter, date: LocalDate, OnViewSelected: (TimeFilter) -> Unit, OnDateClick: (LocalDate) -> Unit, OnDateChange : (LocalDate) -> Unit, modifier: Modifier = Modifier, viewModel: CalendarViewModel = viewModel(), databaseVM: DatabaseViewModel)
+fun CalendarPage(view: TimeFilter, date: LocalDate, onViewSelected: (TimeFilter) -> Unit, onDateClick: (LocalDate) -> Unit, onDateChange : (LocalDate) -> Unit, modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 {
     Column(modifier
         .fillMaxSize()
         .background(MaterialTheme.colorScheme.background)
         .padding(24.dp))
     {
+        Text("Project Calendar", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        HorizontalDivider(modifier.fillMaxWidth().height(10.dp), thickness = 2.dp, color = MaterialTheme.colorScheme.onSurface)
         SecondaryTabRow(selectedTabIndex = view.ordinal, modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))) {
             TimeFilter.entries.forEach {
                     item -> Tab(
                 selected = view == item,
-                onClick = { OnViewSelected(item) },
+                onClick = { onViewSelected(item) },
                 text = { Text(item.label) }
             )
             }
@@ -123,23 +104,23 @@ fun CalendarPage(view: TimeFilter, date: LocalDate, OnViewSelected: (TimeFilter)
 
         when (view) {
             TimeFilter.DAY -> {
-                DayView(viewModel.taskList, date, onDateChange = OnDateChange )
+                DayView(databaseVM.projectVM.getSortedTaskList().toList(), date, onDateChange = onDateChange )
             }
 
             TimeFilter.WEEK -> {
-                WeekView(viewModel.taskList)
+                WeekView(databaseVM.projectVM.getSortedTaskList().toList())
             }
 
             TimeFilter.MONTH -> {
-                MonthView(viewModel.taskList, onDateClick = OnDateClick)
+                MonthView(databaseVM.projectVM.getSortedTaskList().toList(), onDateClick = onDateClick)
             }
         }
     }
 }
 
 @Composable
-fun DayView(tasks: List<ProjectTask>, selectedDate: LocalDate, onDateChange: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
-    val tasksByHour = rememberSaveable(tasks, selectedDate) { tasks.filter { it.deadline.toLocalDate() == selectedDate } .groupBy { it.deadline.hour } }
+fun DayView(tasks: List<Task>, selectedDate: LocalDate, onDateChange: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+    val tasksByHour = rememberSaveable(tasks, selectedDate) { tasks.filter { it.endDate == selectedDate } .groupBy { it.endDate.hour } }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = LocalDateTime.now().hour)
     val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
 
@@ -179,9 +160,9 @@ fun DayView(tasks: List<ProjectTask>, selectedDate: LocalDate, onDateChange: (Lo
 }
 
 @Composable
-fun WeekView(tasks: List<ProjectTask>, modifier: Modifier = Modifier, viewModel: CalendarViewModel = viewModel()) {
-    var selectedWeek by rememberSaveable { mutableIntStateOf(viewModel.getWeekOfYear()) }
-    val tasksByDay = remember(tasks, selectedWeek) { tasks.filter {viewModel.getWeekOfYear(it.deadline.toLocalDate()) == selectedWeek} .groupBy { it.deadline.dayOfWeek } }
+fun WeekView(tasks: List<Task>, modifier: Modifier = Modifier) {
+    var selectedWeek by rememberSaveable { mutableIntStateOf(getWeekOfYear()) }
+    val tasksByDay = remember(tasks, selectedWeek) { tasks.filter {getWeekOfYear(it.endDate.toLocalDate()) == selectedWeek} .groupBy { it.endDate.dayOfWeek } }
     val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = LocalDateTime.now().dayOfWeek.value)
 
@@ -221,11 +202,14 @@ fun WeekView(tasks: List<ProjectTask>, modifier: Modifier = Modifier, viewModel:
 }
 
 @Composable
-fun MonthView(tasks: List<ProjectTask>, onDateClick: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+fun MonthView(tasks: List<Task>, onDateClick: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
     val today = LocalDate.now()
-    val taskCounts = remember(tasks) { tasks.groupingBy { it.deadline.toLocalDate() }.eachCount() }
-    val months = remember { (1..12).map { YearMonth.of(today.year, it) } }
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = today.monthValue + 1)
+    val taskCounts = remember(tasks) { tasks.groupingBy { it.endDate.toLocalDate() }.eachCount() }
+    val previousMonths = (1..12).map { YearMonth.of(today.year - 1, it) }
+    val currentMonths = (1..12).map { YearMonth.of(today.year, it) }
+    val nextMonths = (1..12).map { YearMonth.of(today.year + 1, it) }
+    val months = remember { previousMonths + currentMonths + nextMonths }
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = today.monthValue + 11)
 
     LazyColumn(modifier.
         fillMaxSize(),
@@ -239,7 +223,7 @@ fun MonthView(tasks: List<ProjectTask>, onDateClick: (LocalDate) -> Unit, modifi
 }
 
 @Composable
-fun HourRow(hour: Int, tasks: List<ProjectTask>, modifier: Modifier = Modifier) {
+fun HourRow(hour: Int, tasks: List<Task>, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text = LocalTime.of(hour, 0).format(DateTimeFormatter.ofPattern("h a")),
             modifier.width(64.dp).padding(8.dp),
@@ -254,7 +238,7 @@ fun HourRow(hour: Int, tasks: List<ProjectTask>, modifier: Modifier = Modifier) 
                     .background(MaterialTheme.colorScheme.onSurfaceVariant)
                     .padding(horizontal = 12.dp, vertical = 8.dp)) {
 
-                    Text(task.taskName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.surfaceVariant)
+                    Text(task.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.surfaceVariant)
                 }
             }
         }
@@ -262,7 +246,7 @@ fun HourRow(hour: Int, tasks: List<ProjectTask>, modifier: Modifier = Modifier) 
 }
 
 @Composable
-fun DayColumn(day: Int, tasks: List<ProjectTask>, modifier: Modifier = Modifier) {
+fun DayColumn(day: Int, tasks: List<Task>, modifier: Modifier = Modifier) {
     Column(modifier
         .fillMaxHeight()
         .widthIn(min = 100.dp)
@@ -280,7 +264,7 @@ fun DayColumn(day: Int, tasks: List<ProjectTask>, modifier: Modifier = Modifier)
                         .background(MaterialTheme.colorScheme.onSurfaceVariant)
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
-                    Text(task.taskName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.surfaceVariant)
+                    Text(task.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.surfaceVariant)
                 }
             }
         }
@@ -368,9 +352,9 @@ fun CalendarPagePreview() {
             CalendarPage(
                 view = route.view,
                 date = LocalDate.ofEpochDay(route.epochDay),
-                OnViewSelected = { nav.push(route.copy(view = it)) },
-                OnDateClick = { nav.push(Route.Calendar(TimeFilter.DAY, it.toEpochDay())) },
-                OnDateChange = { nav.replaceTop(route.copy(epochDay = it.toEpochDay())) },
+                onViewSelected = { nav.push(route.copy(view = it)) },
+                onDateClick = { nav.push(Route.Calendar(TimeFilter.DAY, it.toEpochDay())) },
+                onDateChange = { nav.replaceTop(route.copy(epochDay = it.toEpochDay())) },
                 databaseVM = dataVM
             )
         }
