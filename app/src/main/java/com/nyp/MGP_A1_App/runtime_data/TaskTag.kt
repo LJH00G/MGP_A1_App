@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import com.nyp.mgp_a1_app.ui.theme.ThemedColor
 
 
-data class ProjectTag(
+data class TaskTag(
     val label: String,
     val themedColor: ThemedColor
 ) {
@@ -90,8 +90,8 @@ data class ProjectTag(
             }
         }
 
-        fun getTag(index: Int, project: Project): ProjectTag {
-            return ProjectTag(
+        fun getTag(index: Int, project: Project): TaskTag {
+            return TaskTag(
                 project.tagLabels[index],
                 getTagData(index).themedColor
             )

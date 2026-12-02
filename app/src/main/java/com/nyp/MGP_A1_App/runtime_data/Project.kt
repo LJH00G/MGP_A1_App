@@ -46,25 +46,25 @@ data class Task(
 
 
     // tags
-    fun addTag(tag: ProjectTag.TagData) {
+    fun addTag(tag: TaskTag.TagData) {
         tagFlags = tagFlags or tag.flag
     }
-    fun removeTag(tag: ProjectTag.TagData) {
+    fun removeTag(tag: TaskTag.TagData) {
         tagFlags = tagFlags and tag.flag.inv()
     }
-    fun hasTag(tag: ProjectTag.TagData): Boolean {
+    fun hasTag(tag: TaskTag.TagData): Boolean {
         return (tagFlags and tag.flag) != 0u.toUByte()
     }
-    fun getAllTags(fromProject: Project): List<ProjectTag> {
+    fun getAllTags(fromProject: Project): List<TaskTag> {
 
-        val output_list: MutableList<ProjectTag> = mutableListOf()
+        val output_list: MutableList<TaskTag> = mutableListOf()
 
         var remainingFlags = tagFlags.toUInt()
         while (remainingFlags != 0u) {
 
             val index = remainingFlags.countTrailingZeroBits();
 
-            output_list.add(ProjectTag.getTag(index, fromProject))
+            output_list.add(TaskTag.getTag(index, fromProject))
 
             remainingFlags = remainingFlags and (1u shl index).inv()
         }
@@ -136,7 +136,7 @@ data class Project(
     var versionID: UInt = 0u,
     var done: Boolean = false,
     var pinned: Boolean = false,
-    val tagLabels: Array<String> = Array(ProjectTag.TOTAL_TAGS) { "" },
+    val tagLabels: Array<String> = Array(TaskTag.TOTAL_TAGS) { "" },
     val columnList: MutableList<ProjectColumn> = mutableListOf(ProjectColumn("ToDo")),
     var syncState: ProjectSyncState = ProjectSyncState.SYNCED
 ) {

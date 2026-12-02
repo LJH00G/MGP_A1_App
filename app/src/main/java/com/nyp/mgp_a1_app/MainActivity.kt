@@ -67,7 +67,7 @@ fun AppScaffold(databaseVM: DatabaseViewModel) {
     if (databaseVM.accountVM.state.collectAsState().value is AccountState.LoggedIn)
         MainScaffold(databaseVM)
     else
-        LoginPage(accountVM = databaseVM.accountVM)
+        LoginPage(databaseVM = databaseVM)
 }
 
 @Composable

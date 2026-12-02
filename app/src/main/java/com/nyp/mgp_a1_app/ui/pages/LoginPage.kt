@@ -49,16 +49,17 @@ import com.nyp.mgp_a1_app.runtime_data.AccountViewModel
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
 import com.nyp.mgp_a1_app.state.cyclePasswordState
 import com.nyp.mgp_a1_app.state.PasswordState
 
 @Composable
-fun LoginPage(modifier: Modifier = Modifier, accountVM: AccountViewModel) {
+fun LoginPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel) {
 
     var usernameFieldInput by rememberSaveable { mutableStateOf("") }
     var passwordFieldInput by rememberSaveable { mutableStateOf("") }
     var passwordState by remember { mutableStateOf(PasswordState.NOT_VISIBLE) }
-    val accountState = accountVM.state.collectAsState().value
+    val accountState = databaseVM.accountVM.state.collectAsState().value
 
     Column(
         modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp),
@@ -160,7 +161,7 @@ fun LoginPage(modifier: Modifier = Modifier, accountVM: AccountViewModel) {
             {
                 passwordState = PasswordState.NOT_VISIBLE
                 if (accountState != AccountState.Loading)
-                    accountVM.login(usernameFieldInput, passwordFieldInput)
+                    databaseVM.accountVM.login(usernameFieldInput, passwordFieldInput, databaseVM.projectVM)
             },
             modifier.size(btnWidth, 60.dp),
             elevation = ButtonDefaults.buttonElevation(
@@ -228,6 +229,6 @@ fun LoginPage(modifier: Modifier = Modifier, accountVM: AccountViewModel) {
 @Composable
 fun LoginPagePreview() {
     ScaffoldingTheme(false, darkTheme = true) {
-        LoginPage(accountVM = viewModel<AccountViewModel>())
+        LoginPage(databaseVM = viewModel<DatabaseViewModel>())
     }
 }
