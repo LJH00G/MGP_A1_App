@@ -40,9 +40,7 @@ object GenericJSONAPI {
     suspend fun <T> getDataFromJSON(
         endpoint: String,
         timeoutMS: Int,
-        parser: (JSONObject) -> T,
-        validator: (T) -> Boolean = {true},
-        validateErrorMessage: String = "validate error"
+        parser: (JSONObject) -> T
     ): GenericResult<T> = withContext(Dispatchers.IO) {
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
@@ -60,10 +58,8 @@ object GenericJSONAPI {
             println("received buffer, now parsing JSON")
             val value = parser(JSONObject(body))
 
-            println("parse finished, now validating result (if any)")
-            if (validator(value))
-                return@withContext GenericResult(value)
-            GenericResult(errorMessage = validateErrorMessage)
+            println("parse finished")
+            GenericResult(value)
 
         } catch (e: JSONException) {
             println(e.message)

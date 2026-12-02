@@ -1,5 +1,6 @@
 package com.nyp.mgp_a1_app
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.os.Bundle
@@ -40,6 +41,7 @@ import com.nyp.mgp_a1_app.ui.pages.ExitAppDialog
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 
 class MainActivity : ComponentActivity() {
+    @SuppressLint("SourceLockedOrientationActivity")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -57,8 +59,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AppScaffold(databaseVM: DatabaseViewModel) {
 
-    if (databaseVM.accountVM.state.collectAsState().value is AccountState.LoggedIn)
+    if (databaseVM.accountVM.state.collectAsState().value is AccountState.LoggedIn) {
+        databaseVM.projectVM.trySyncAllProjects()
         MainScaffold(databaseVM)
+    }
     else
         LoginPage(databaseVM = databaseVM)
 }
@@ -68,8 +72,6 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
 
     println("compose MainScaffold")
 
-    // rememberSaveable, not remember: the selected tab must survive a rotation.
-    var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
     val context = LocalContext.current
     var showExit by rememberSaveable { mutableStateOf(false) }
 
@@ -79,7 +81,7 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
     BackHandler(enabled = true) {
         when (dVM.revertType) {
             RevertType.REVERT -> dVM.revert()
-            RevertType.EXIT -> showExitPopup = true
+            RevertType.EXIT -> showExit = true
         }
     }
 

@@ -27,8 +27,13 @@ class AccountViewModel : ViewModel() {
 
             val result = AccountAPI.login(username, password);
             if (result.value != null) {
-                account = result.value
-                _state.value = AccountState.LoggedIn;
+                if (result.value.username == username && result.value.password == password) {
+                    account = result.value
+                    _state.value = AccountState.LoggedIn
+                    return@launch
+                }
+
+                _state.value = AccountState.Failed("username or password is incorrect, please try again");
             }
             else {
                 _state.value = AccountState.Failed(result.errorMessage);

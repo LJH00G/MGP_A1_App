@@ -28,9 +28,7 @@ object AccountAPI {
         GenericJSONAPI.getDataFromJSON(
             ENDPOINT,
             TIMEOUT_MS,
-            Account::fromJSON,
-            { account -> (account.username == username && account.password == password) },
-            "username or password is incorrect, please try again"
+            Account::fromJSON
         )
     }
 }

@@ -4,6 +4,8 @@ import com.nyp.mgp_a1_app.state.ProjectSyncState
 import com.nyp.mgp_a1_app.utility.getArray
 import com.nyp.mgp_a1_app.utility.getMutableList
 import com.nyp.mgp_a1_app.utility.toJSON
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -138,9 +140,9 @@ data class Project(
     var lastEditDate: LocalDateTime = LocalDateTime.now(),
     var pinned: Boolean = false,
     val tagLabels: Array<String> = Array(TaskTag.TOTAL_TAGS) { "" },
-    val columnList: MutableList<ProjectColumn> = mutableListOf(ProjectColumn("ToDo")),
-    var syncState: ProjectSyncState = ProjectSyncState.SYNCED
+    val columnList: MutableList<ProjectColumn> = mutableListOf(ProjectColumn("ToDo"))
 ) {
+    val syncState = MutableStateFlow(ProjectSyncState.UNSYNCED)
 
     companion object {
 

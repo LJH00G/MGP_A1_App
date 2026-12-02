@@ -261,9 +261,7 @@ object ProjectAPI {
         GenericJSONAPI.getDataFromJSON(
             endpoint,
             TIMEOUT_MS,
-            Project::fromJSON,
-            { project -> project.valid() },
-            "project retrieved is invalid, please try again later"
+            Project::fromJSON
         )
     }
 
@@ -277,21 +275,23 @@ object ProjectAPI {
         GenericJSONAPI.getDataFromJSON(
             endpoint,
             TIMEOUT_MS,
-            { jsonObj -> jsonObj.getInt("versionID").toUInt() },
-            { cloudVersionID -> cloudVersionID != Project.INVALID_VERSION_ID },
-            "project version retrieved is invalid"
+            { jsonObj -> jsonObj.getInt("versionID").toUInt() }
         )
     }
 
     private fun getProject_mockEndpoints(projectID: UInt): String {
         return when (projectID) {
             1u -> ENDPOINT_PROJECT_1
+            2u -> ENDPOINT_PROJECT_2
+            3u -> ENDPOINT_PROJECT_3
             else -> ""
         }
     }
     private fun getProjectVersionID_mockEndpoints(projectID: UInt): String {
         return when (projectID) {
             1u -> ENDPOINT_PROJECT_VID_1
+            2u -> ENDPOINT_PROJECT_VID_2
+            3u -> ENDPOINT_PROJECT_VID_3
             else -> ""
         }
     }

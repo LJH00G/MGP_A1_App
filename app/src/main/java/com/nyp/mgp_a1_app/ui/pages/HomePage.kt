@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import androidx.compose.ui.draw.rotate
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
+import com.nyp.mgp_a1_app.runtime_data.TaskRelation
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 
@@ -51,6 +52,12 @@ fun HomePage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
         //}
     //}
 
+    val pVM = databaseVM.projectVM
+    val projectList by pVM.projectList.collectAsState()
+    val syncingProjects by pVM.syncingProjects.collectAsState()
+    val sortedTaskList by pVM.sortedTaskList.collectAsState()
+    val sortedTaskListIsAvailable by pVM.sortedTaskListIsAvailable.collectAsState()
+
     Column(modifier
         .fillMaxSize()
         .background(MaterialTheme.colorScheme.background)
@@ -71,7 +78,7 @@ fun HomePage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
                     .fillMaxSize()
                     .padding(10.dp))
                 {
-                    Text("${databaseVM.projectVM.getSortedTaskList().count()}", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+                    Text(if (sortedTaskListIsAvailable) "${sortedTaskList.count()}" else "-", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                     Text("Tasks due", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
                     Spacer(modifier.size(10.dp))
                     Column(
@@ -83,32 +90,43 @@ fun HomePage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
                     {
                         Text("Top Priority", modifier.padding(top = 10.dp), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
                         Spacer(modifier.size(10.dp))
-                        LazyColumn(modifier.padding(10.dp)) {
-                            items(databaseVM.projectVM.getSortedTaskList()) {
-                                item -> Box(modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 40.dp)
-                                .clip(
-                                    RoundedCornerShape(15.dp)
-                                )
-                                .background(
-                                    MaterialTheme.colorScheme.surface
-                                )
-                                .padding(10.dp)) {
-                                Column(modifier.fillMaxSize()) {
-                                    Text(item.task.name, modifier.padding(5.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Row() {
-                                        for (tagColor in item.task.getAllTags(item.project)) {
-                                            Box(modifier
-                                                .padding(PaddingValues(horizontal = 5.dp))
-                                                .size(5.dp)
-                                                .clip(CircleShape)
-                                                .background(tagColor.themedColor.color)) {}
+                        if (sortedTaskListIsAvailable) {
+                            LazyColumn(modifier.padding(10.dp)) {
+                                items(sortedTaskList) { item ->
+                                    Box(
+                                        modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 40.dp)
+                                            .clip(
+                                                RoundedCornerShape(15.dp)
+                                            )
+                                            .background(
+                                                MaterialTheme.colorScheme.surface
+                                            )
+                                            .padding(10.dp)
+                                    ) {
+                                        Column(modifier.fillMaxSize()) {
+                                            Text(
+                                                item.task.name,
+                                                modifier.padding(5.dp),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Row() {
+                                                for (tagColor in item.task.getAllTags(item.project)) {
+                                                    Box(
+                                                        modifier
+                                                            .padding(PaddingValues(horizontal = 5.dp))
+                                                            .size(5.dp)
+                                                            .clip(CircleShape)
+                                                            .background(tagColor.themedColor.color)
+                                                    ) {}
+                                                }
+                                            }
                                         }
                                     }
+                                    Spacer(modifier.size(10.dp))
                                 }
-                                }
-                                Spacer(modifier.size(10.dp))
                             }
                         }
                     }
@@ -133,20 +151,30 @@ fun HomePage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
                         }
 
                         Spacer(modifier.size(10.dp))
-                        
-                        LazyColumn() {
-                            items(databaseVM.projectVM.projectList) {
-                                project -> if (project.pinned) {
-                                    Box(modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 40.dp)
-                                        .clip(
-                                        RoundedCornerShape(15.dp))
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .padding(10.dp)) {
-                                    Text(project.name, modifier.padding(5.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                    Spacer(modifier.size(10.dp))
+
+                        if (syncingProjects) {
+                            LazyColumn() {
+                                items(projectList) { project ->
+                                    if (project.pinned) {
+                                        Box(
+                                            modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 40.dp)
+                                                .clip(
+                                                    RoundedCornerShape(15.dp)
+                                                )
+                                                .background(MaterialTheme.colorScheme.surface)
+                                                .padding(10.dp)
+                                        ) {
+                                            Text(
+                                                project.name,
+                                                modifier.padding(5.dp),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Spacer(modifier.size(10.dp))
+                                    }
                                 }
                             }
                         }
@@ -206,21 +234,30 @@ fun HomePage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 
                             when (selectedScope) {
                                 ScopePeek.PROJECT -> {
-                                    LazyColumn(modifier.padding(10.dp)) {
-                                        items(databaseVM.projectVM.getSortedTaskList()) {
-                                                item -> Box(modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 40.dp)
-                                            .clip(
-                                                RoundedCornerShape(15.dp)
-                                            )
-                                            .background(
-                                                MaterialTheme.colorScheme.surface
-                                            )
-                                            .padding(10.dp)) {
-                                            Text(item.task.name, modifier.padding(5.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                            Spacer(modifier.size(10.dp))
+                                    if (sortedTaskListIsAvailable) {
+                                        LazyColumn(modifier.padding(10.dp)) {
+                                            items(sortedTaskList) { item ->
+                                                Box(
+                                                    modifier
+                                                        .fillMaxWidth()
+                                                        .heightIn(min = 40.dp)
+                                                        .clip(
+                                                            RoundedCornerShape(15.dp)
+                                                        )
+                                                        .background(
+                                                            MaterialTheme.colorScheme.surface
+                                                        )
+                                                        .padding(10.dp)
+                                                ) {
+                                                    Text(
+                                                        item.task.name,
+                                                        modifier.padding(5.dp),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                                Spacer(modifier.size(10.dp))
+                                            }
                                         }
                                     }
                                 }

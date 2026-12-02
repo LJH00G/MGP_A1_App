@@ -52,16 +52,13 @@ import com.nyp.mgp_a1_app.R
 import androidx.compose.material3.Icon
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.nyp.mgp_a1_app.runtime_data.RevertibleState
-import com.nyp.mgp_a1_app.runtime_data.Task
 import com.nyp.mgp_a1_app.runtime_data.TaskRelation
-import com.nyp.mgp_a1_app.state.Route
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.state.TimeFilter
 import java.time.DayOfWeek
@@ -114,15 +111,15 @@ fun CalendarPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 
         when (view) {
             TimeFilter.DAY -> {
-                DayView(databaseVM.projectVM.getSortedTaskList().toList(), date, onDateChange = { date = it } )
+                DayView(emptyList(), date, onDateChange = { date = it } )
             }
 
             TimeFilter.WEEK -> {
-                WeekView(databaseVM.projectVM.getSortedTaskList())
+                WeekView(emptyList())
             }
 
             TimeFilter.MONTH -> {
-                MonthView(databaseVM.projectVM.getSortedTaskList().toList(), onDateClick = {
+                MonthView(emptyList(), onDateClick = {
                     changeView(TimeFilter.DAY)
                     date = it
                 })
