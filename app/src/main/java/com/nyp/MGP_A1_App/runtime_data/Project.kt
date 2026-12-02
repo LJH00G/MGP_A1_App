@@ -205,3 +205,11 @@ data class Project(
         { see ProjectColumn }
     ]
 }*/
+
+
+data class TaskRelation(
+    val task: Task,
+    val column: ProjectColumn,
+    val project: Project
+)
+
