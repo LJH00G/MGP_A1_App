@@ -1,5 +1,7 @@
 package com.nyp.mgp_a1_app.runtime_data
 
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nyp.mgp_a1_app.state.ProjectSyncState
@@ -10,11 +12,13 @@ import kotlinx.coroutines.launch
 
 
 class ProjectViewModel : ViewModel() {
-    val projectList: MutableList<Project> = MockInit.startupProjectAsMutableList()
+    private val _projectList: MutableList<Project> = MockInit.startupProjectAsMutableList()
+    val projectList: SnapshotStateList<Project> = _projectList.toMutableStateList()
     val _projectInFocus = MutableStateFlow<Project?>(null)
     val projectInFocus = _projectInFocus.asStateFlow()
     private val _focusedProjectSyncState = MutableStateFlow<UIProjectSyncState>(UIProjectSyncState.Unsynced)
     val focusedProjectSyncState = _focusedProjectSyncState.asStateFlow()
+
 
     fun focusProject(projectID: UInt) {
         if (projectID == Project.INVALID_ID) {
@@ -22,7 +26,7 @@ class ProjectViewModel : ViewModel() {
             return
         }
 
-        val project = projectList.find { project -> project.id == projectID }
+        val project = _projectList.find { project -> project.id == projectID }
         if (project == null) {
             unfocusProject()
             return
@@ -35,6 +39,10 @@ class ProjectViewModel : ViewModel() {
     fun unfocusProject() {
         _projectInFocus.value = null
         _focusedProjectSyncState.value = UIProjectSyncState.Unsynced
+    }
+
+    fun trySyncAllProjects() {
+
     }
 
     fun saveProjectToCloud(project: Project) {
@@ -64,7 +72,7 @@ class ProjectViewModel : ViewModel() {
     }
 
     fun syncProjectWithCloud(projectID: UInt) {
-        val project = projectList.find { project -> project.id == projectID }
+        val project = _projectList.find { project -> project.id == projectID }
         if (project == null)
             return
 
@@ -81,8 +89,8 @@ class ProjectViewModel : ViewModel() {
 
             val result = ProjectAPI.getProject(projectID)
             if (result.value != null) {
-                val index = projectList.indexOfFirst { project -> project.id == projectID }
-                val updatedProject = projectList.set(index, result.value)
+                val index = _projectList.indexOfFirst { project -> project.id == projectID }
+                val updatedProject = _projectList.set(index, result.value)
 
                 if (isFocusedProject) {
                     _projectInFocus.value = updatedProject
@@ -99,7 +107,7 @@ class ProjectViewModel : ViewModel() {
     }
 
     fun checkProjectVersion(projectID: UInt, projectVersionID: UInt) {
-        val project = projectList.find { project -> project.id == projectID }
+        val project = _projectList.find { project -> project.id == projectID }
         if (project == null)
             return;
 

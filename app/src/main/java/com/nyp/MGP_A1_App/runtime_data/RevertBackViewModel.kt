@@ -33,6 +33,12 @@ class RevertBackViewModel : ViewModel() {
     private val topIndex get() = stack.size - 1
     val revertType get() = if (stack.isNotEmpty()) RevertType.REVERT else RevertType.EXIT
     val top: I_RevertibleState? get() = if (stack.isNotEmpty()) stack[topIndex] else null
+    var defaultRevertibleState: I_RevertibleState? = null
+        private set
+
+    fun <T : Any> setDefaultRevertibleState(revertibleState: RevertibleState<T>) {
+        defaultRevertibleState = revertibleState
+    }
 
     fun <T : Any> push(revertibleState: RevertibleState<T>) {
         stack.add(revertibleState)
