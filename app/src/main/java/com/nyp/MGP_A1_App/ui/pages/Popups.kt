@@ -57,6 +57,7 @@ fun PopupExitApp(modifier: Modifier = Modifier, onValueChange: () -> Unit) {
                             }
 
                             Button(onClick = {
+                                println("exiting app")
                                 exitProcess(0)
                             }, modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(

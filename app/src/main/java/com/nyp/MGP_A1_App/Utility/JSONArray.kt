@@ -4,19 +4,19 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 // json array to other collections
-inline fun <reified T> JSONArray.getArray(crossinline parser: (Any?) -> T): Array<T> {
+inline fun <reified T> JSONArray.getArray(crossinline parser: (Any) -> T): Array<T> {
     return Array(length()) { i ->
         parser(get(i))
     }
 }
 
-inline fun <T> JSONArray.getMutableList(crossinline parser: (Any?) -> T): MutableList<T> {
+inline fun <T> JSONArray.getMutableList(crossinline parser: (Any) -> T): MutableList<T> {
     return MutableList(length()) { i ->
         parser(get(i))
     }
 }
 
-inline fun <T> JSONArray.getList(crossinline parser: (Any?) -> T): List<T> {
+inline fun <T> JSONArray.getList(crossinline parser: (Any) -> T): List<T> {
     return List(length()) { i ->
         parser(get(i))
     }

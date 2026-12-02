@@ -56,6 +56,8 @@ import com.nyp.mgp_a1_app.state.PasswordState
 @Composable
 fun LoginPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel) {
 
+    println("compose LoginPage")
+
     var usernameFieldInput by rememberSaveable { mutableStateOf("") }
     var passwordFieldInput by rememberSaveable { mutableStateOf("") }
     var passwordState by remember { mutableStateOf(PasswordState.NOT_VISIBLE) }

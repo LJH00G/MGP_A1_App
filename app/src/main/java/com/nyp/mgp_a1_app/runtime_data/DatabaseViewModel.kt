@@ -5,6 +5,5 @@ import androidx.lifecycle.ViewModel
 class DatabaseViewModel : ViewModel() {
     val accountVM = AccountViewModel()
     val projectVM = ProjectViewModel()
-    val navVM = NavigationViewModel()
-    val revertBackVM = RevertBackViewModel()
+    val directoryVM = DirectoryViewModel()
 }

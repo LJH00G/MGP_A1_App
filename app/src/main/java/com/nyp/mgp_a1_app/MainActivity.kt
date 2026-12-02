@@ -31,31 +31,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
-import com.nyp.mgp_a1_app.runtime_data.MockInit
-import com.nyp.mgp_a1_app.runtime_data.RevertType
 import com.nyp.mgp_a1_app.runtime_data.RevertibleState
-import com.nyp.mgp_a1_app.state.Route
+import com.nyp.mgp_a1_app.runtime_data.RevertType
 import com.nyp.mgp_a1_app.ui.pages.LoginPage
 import com.nyp.mgp_a1_app.ui.pages.HomePage
 import com.nyp.mgp_a1_app.ui.pages.AccountPage
 import com.nyp.mgp_a1_app.ui.pages.CalendarPage
 import com.nyp.mgp_a1_app.ui.pages.ProjectPage
-import com.nyp.mgp_a1_app.ui.pages.TimeFilter
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.state.Tab
 import com.nyp.mgp_a1_app.ui.pages.PopupExitApp
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
-import java.time.LocalDate
 
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
+            val dbVM = DatabaseViewModel()
+            dbVM.accountVM.login_mockCustom(AccountState.LoggedIn)
+            println("app started")
             ScaffoldingTheme(false) {
-                AppScaffold(viewModel<DatabaseViewModel>())
+                AppScaffold(dbVM)
             }
         }
     }
@@ -72,46 +70,35 @@ fun AppScaffold(databaseVM: DatabaseViewModel) {
 
 @Composable
 fun MainScaffold(databaseVM: DatabaseViewModel) {
+
+    println("compose MainScaffold")
+
     // rememberSaveable, not remember: the selected tab must survive a rotation.
-    var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
+    var selectedTab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var showExitPopup by remember { mutableStateOf(false) }
 
-    val nav = databaseVM.navVM
-    val route = nav.current
-
-    if (MockInit.USE_REVERT_BACK)
-        BackHandler(enabled = true) {
-            val rbVM = databaseVM.revertBackVM
-            when (rbVM.revertType) {
-                RevertType.REVERT -> rbVM.revert()
-                RevertType.EXIT -> showExitPopup = true
-            }
+    BackHandler(enabled = true) {
+        val rbVM = databaseVM.directoryVM
+        when (rbVM.revertType) {
+            RevertType.REVERT -> rbVM.revert()
+            RevertType.EXIT -> showExitPopup = true
         }
-    else
-        BackHandler(enabled = nav.canPop) { nav.pop() }
+    }
+
+    databaseVM.directoryVM.trySetDefaultDirectoryState(RevertibleState(selectedTab) { state -> selectedTab = state })
 
     Scaffold(
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
-                        selected = route.tab == tab,
+                        selected = selectedTab == tab,
                         onClick = {
-                            val rbVM = databaseVM.revertBackVM
-                            val topState = rbVM.top
+                            val dVM = databaseVM.directoryVM
+                            println("selectedTab: $selectedTab, setting it as $tab")
 
-                            if (topState == null) {
-                                rbVM.push(RevertibleState(selectedTab) { prev -> selectedTab = prev })
-                                selectedTab = tab
-                                return@NavigationBarItem
-                            }
-                            else if (topState !is Tab) {
-
-                            }
-
-
-                            rbVM.replaceTop(RevertibleState(selectedTab) { prev -> selectedTab = prev })
                             selectedTab = tab
+                            dVM.push(RevertibleState(selectedTab) { prev -> selectedTab = prev })
                         },
                         icon = {
                             // Icon() tints the image with the theme colour,
@@ -141,16 +128,11 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
         // Use the padding Scaffold gives you, or your content hides behind
         // the navigation bar.
         Box(Modifier.padding(padding).fillMaxSize()) {
-            when (route) {
-                Route.Home -> HomePage(databaseVM = databaseVM)
-                Route.Projects -> ProjectPage(databaseVM = databaseVM)
-                is Route.Calendar -> CalendarPage(
-                    onViewSelected = { nav.push(route.copy(view = it)) },
-                    onDateClick = { nav.push(Route.Calendar(TimeFilter.DAY, it.toEpochDay())) },
-                    onDateChange = { nav.replaceTop(route.copy(epochDay = it.toEpochDay())) },
-                    databaseVM = databaseVM
-                )
-                Route.Account -> AccountPage(databaseVM = databaseVM)
+            when (selectedTab) {
+                Tab.HOME -> HomePage(databaseVM = databaseVM)
+                Tab.PROJECTS -> ProjectPage(databaseVM = databaseVM)
+                Tab.CALENDAR -> CalendarPage(databaseVM = databaseVM)
+                Tab.ACCOUNT -> AccountPage(databaseVM = databaseVM)
             }
         }
     }

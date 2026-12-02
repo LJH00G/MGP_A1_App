@@ -13,9 +13,11 @@ import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 
+
 @Composable
 fun AccountPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 {
+
     Column (
         modifier
             .fillMaxSize()

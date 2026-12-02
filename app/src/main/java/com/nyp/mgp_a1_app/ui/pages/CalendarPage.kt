@@ -59,21 +59,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.nyp.mgp_a1_app.runtime_data.RevertibleState
 import com.nyp.mgp_a1_app.runtime_data.Task
-import com.nyp.mgp_a1_app.state.Route
 import com.nyp.mgp_a1_app.state.AccountState
-import kotlinx.serialization.Serializable
+import com.nyp.mgp_a1_app.state.TimeFilter
 import java.time.DayOfWeek
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
 
-@Serializable
-enum class TimeFilter(val label: String) {
-    DAY("Day"),
-    WEEK("Week"),
-    MONTH("Month")
-}
 
 fun getWeekOfYear(date: LocalDate = LocalDate.now()): Int {
     val weekFields = WeekFields.of(Locale.getDefault())
@@ -81,10 +74,17 @@ fun getWeekOfYear(date: LocalDate = LocalDate.now()): Int {
 }
 
 @Composable
-fun CalendarPage(onViewSelected: (TimeFilter) -> Unit, onDateClick: (LocalDate) -> Unit, onDateChange : (LocalDate) -> Unit, modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
+fun CalendarPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 {
     var view by rememberSaveable() { mutableStateOf(TimeFilter.MONTH) }
     var date by rememberSaveable() { mutableStateOf(LocalDate.now()) }
+
+    fun changeView(viewFilter: TimeFilter) {
+        view = viewFilter
+        databaseVM.directoryVM.push(RevertibleState(viewFilter) { prev -> view = prev })
+    }
+
+    databaseVM.directoryVM.trySetDefaultDirectoryState(RevertibleState(view) { state -> view = state } )
 
     Column(modifier
         .fillMaxSize()
@@ -97,25 +97,10 @@ fun CalendarPage(onViewSelected: (TimeFilter) -> Unit, onDateClick: (LocalDate) 
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))) {
             TimeFilter.entries.forEach {
-                    item -> Tab(
-                selected = view == item,
-                onClick = {
-                    val revertVM = databaseVM.revertBackVM
-                    val topTab = revertVM.top
-                    if (topTab != null) {
-                        when (topTab.prevState as TimeFilter) {
-                            TimeFilter.DAY -> {
-                                revertVM.setDefaultRevertibleState(RevertibleState(TimeFilter.DAY) { prev -> view = prev })
-                            }
-                            TimeFilter.WEEK -> {
-                                revertVM.setDefaultRevertibleState(RevertibleState(TimeFilter.WEEK) { prev -> view = prev })
-                            }
-                            TimeFilter.MONTH -> {}
-                            else -> revertVM.push(RevertibleState(TimeFilter.MONTH) { prev -> view = prev })
-                        }
-                    }
-                },
-                text = { Text(item.label) }
+                    viewFilter -> Tab(
+                selected = view == viewFilter,
+                onClick = { changeView(viewFilter) },
+                text = { Text(viewFilter.label) }
             )
             }
         }
@@ -124,7 +109,7 @@ fun CalendarPage(onViewSelected: (TimeFilter) -> Unit, onDateClick: (LocalDate) 
 
         when (view) {
             TimeFilter.DAY -> {
-                DayView(databaseVM.projectVM.getSortedTaskList().toList(), date, onDateChange = onDateChange )
+                DayView(databaseVM.projectVM.getSortedTaskList().toList(), date, onDateChange = { date = it } )
             }
 
             TimeFilter.WEEK -> {
@@ -132,7 +117,10 @@ fun CalendarPage(onViewSelected: (TimeFilter) -> Unit, onDateClick: (LocalDate) 
             }
 
             TimeFilter.MONTH -> {
-                MonthView(databaseVM.projectVM.getSortedTaskList().toList(), onDateClick = onDateClick)
+                MonthView(databaseVM.projectVM.getSortedTaskList().toList(), onDateClick = {
+                    changeView(TimeFilter.DAY)
+                    date = it
+                })
             }
         }
     }
@@ -365,16 +353,6 @@ fun CalendarPagePreview() {
     ScaffoldingTheme (dynamicColor = false, false) {
         val dataVM = viewModel<DatabaseViewModel>()
         dataVM.accountVM.login_mockCustom(AccountState.LoggedIn)
-        val nav = dataVM.navVM
-        nav.push(Route.Calendar())
-        val route = nav.current
-        if (route is Route.Calendar) {
-            CalendarPage(
-                onViewSelected = { nav.push(route.copy(view = it)) },
-                onDateClick = { nav.push(Route.Calendar(TimeFilter.DAY, it.toEpochDay())) },
-                onDateChange = { nav.replaceTop(route.copy(epochDay = it.toEpochDay())) },
-                databaseVM = dataVM
-            )
-        }
+        CalendarPage(databaseVM = dataVM)
     }
 }
