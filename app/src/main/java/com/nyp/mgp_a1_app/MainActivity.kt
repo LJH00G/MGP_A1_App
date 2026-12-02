@@ -73,7 +73,7 @@ fun AppScaffold(databaseVM: DatabaseViewModel) {
 @Composable
 fun MainScaffold(databaseVM: DatabaseViewModel) {
     // rememberSaveable, not remember: the selected tab must survive a rotation.
-    // var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
+    var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
     var showExitPopup by remember { mutableStateOf(false) }
 
     val nav = databaseVM.navVM
@@ -97,20 +97,21 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
                     NavigationBarItem(
                         selected = route.tab == tab,
                         onClick = {
-                            if (MockInit.USE_REVERT_BACK) {
-                                val rbVM = databaseVM.revertBackVM
+                            val rbVM = databaseVM.revertBackVM
+                            val topState = rbVM.top
 
-                                if (rbVM.top == null) {
-                                    rbVM.push(RevertibleState(route.tab) { prev -> nav.pop() })
-                                    nav.switchTab(tab)
-                                    return@NavigationBarItem
-                                }
-
-                                rbVM.replaceTop(RevertibleState(route.tab) { prev -> nav.pop() })
-                                nav.switchTab(tab)
+                            if (topState == null) {
+                                rbVM.push(RevertibleState(selectedTab) { prev -> selectedTab = prev })
+                                selectedTab = tab
+                                return@NavigationBarItem
                             }
-                            else
-                                nav.switchTab(tab)
+                            else if (topState !is Tab) {
+
+                            }
+
+
+                            rbVM.replaceTop(RevertibleState(selectedTab) { prev -> selectedTab = prev })
+                            selectedTab = tab
                         },
                         icon = {
                             // Icon() tints the image with the theme colour,
@@ -144,8 +145,6 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
                 Route.Home -> HomePage(databaseVM = databaseVM)
                 Route.Projects -> ProjectPage(databaseVM = databaseVM)
                 is Route.Calendar -> CalendarPage(
-                    view = route.view,
-                    date = LocalDate.ofEpochDay(route.epochDay),
                     onViewSelected = { nav.push(route.copy(view = it)) },
                     onDateClick = { nav.push(Route.Calendar(TimeFilter.DAY, it.toEpochDay())) },
                     onDateChange = { nav.replaceTop(route.copy(epochDay = it.toEpochDay())) },

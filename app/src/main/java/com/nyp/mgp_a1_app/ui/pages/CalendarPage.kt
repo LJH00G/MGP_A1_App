@@ -51,11 +51,13 @@ import com.nyp.mgp_a1_app.R
 import androidx.compose.material3.Icon
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import com.nyp.mgp_a1_app.runtime_data.RevertibleState
 import com.nyp.mgp_a1_app.runtime_data.Task
 import com.nyp.mgp_a1_app.state.Route
 import com.nyp.mgp_a1_app.state.AccountState
@@ -79,8 +81,11 @@ fun getWeekOfYear(date: LocalDate = LocalDate.now()): Int {
 }
 
 @Composable
-fun CalendarPage(view: TimeFilter, date: LocalDate, onViewSelected: (TimeFilter) -> Unit, onDateClick: (LocalDate) -> Unit, onDateChange : (LocalDate) -> Unit, modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
+fun CalendarPage(onViewSelected: (TimeFilter) -> Unit, onDateClick: (LocalDate) -> Unit, onDateChange : (LocalDate) -> Unit, modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 {
+    var view by rememberSaveable() { mutableStateOf(TimeFilter.MONTH) }
+    var date by rememberSaveable() { mutableStateOf(LocalDate.now()) }
+
     Column(modifier
         .fillMaxSize()
         .background(MaterialTheme.colorScheme.background)
@@ -94,7 +99,22 @@ fun CalendarPage(view: TimeFilter, date: LocalDate, onViewSelected: (TimeFilter)
             TimeFilter.entries.forEach {
                     item -> Tab(
                 selected = view == item,
-                onClick = { onViewSelected(item) },
+                onClick = {
+                    val revertVM = databaseVM.revertBackVM
+                    val topTab = revertVM.top
+                    if (topTab != null) {
+                        when (topTab.prevState as TimeFilter) {
+                            TimeFilter.DAY -> {
+                                revertVM.setDefaultRevertibleState(RevertibleState(TimeFilter.DAY) { prev -> view = prev })
+                            }
+                            TimeFilter.WEEK -> {
+                                revertVM.setDefaultRevertibleState(RevertibleState(TimeFilter.WEEK) { prev -> view = prev })
+                            }
+                            TimeFilter.MONTH -> {}
+                            else -> revertVM.push(RevertibleState(TimeFilter.MONTH) { prev -> view = prev })
+                        }
+                    }
+                },
                 text = { Text(item.label) }
             )
             }
@@ -350,8 +370,6 @@ fun CalendarPagePreview() {
         val route = nav.current
         if (route is Route.Calendar) {
             CalendarPage(
-                view = route.view,
-                date = LocalDate.ofEpochDay(route.epochDay),
                 onViewSelected = { nav.push(route.copy(view = it)) },
                 onDateClick = { nav.push(Route.Calendar(TimeFilter.DAY, it.toEpochDay())) },
                 onDateChange = { nav.replaceTop(route.copy(epochDay = it.toEpochDay())) },
