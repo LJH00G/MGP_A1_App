@@ -6,13 +6,14 @@ import org.json.JSONObject
 
 object ProjectAPI {
 
-    private const val ENDPOINT_PROJECT_1 = "https://ajprja.mockapi.dog"
+    private const val ENDPOINT_PROJECT_1 = "https://b5pv7n.mockapi.dog/"
     /*{
         "id": 1,
         "name": "First Project!!!",
         "description": "My first project :D",
         "versionID": 2,
         "done": false,
+        "lastEditDate": "2026-11-30T10:30:00",
         "pinned": false,
         "tagLabels": [
             "Work",
@@ -49,13 +50,14 @@ object ProjectAPI {
             }
         ]
     }*/
-    private const val ENDPOINT_PROJECT_2 = "https://ajprjb.mockapi.dog"
+    private const val ENDPOINT_PROJECT_2 = "https://b5pv7o.mockapi.dog/"
 /*{
     "id": 2,
     "name": "Game Development",
     "description": "Development tasks for a small game project",
     "versionID": 5,
     "done": false,
+    "lastEditDate": "2026-02-09T07:00:00",
     "pinned": true,
     "tagLabels": [
         "Gameplay",
@@ -119,13 +121,14 @@ object ProjectAPI {
         }
     ]
 }*/
-    private const val ENDPOINT_PROJECT_3 = "https://ajprjc.mockapi.dog"
+    private const val ENDPOINT_PROJECT_3 = "https://b5pv7p.mockapi.dog/"
 /*{
     "id": 3,
     "name": "Personal Wellness Plan",
     "description": "A plan for improving health and daily habits",
     "versionID": 35,
     "done": false,
+    "lastEditDate": "2026-06-03T07:00:00",
     "pinned": false,
     "tagLabels": [
         "",

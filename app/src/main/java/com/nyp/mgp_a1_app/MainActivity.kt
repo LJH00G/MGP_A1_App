@@ -1,14 +1,11 @@
 package com.nyp.mgp_a1_app
 
+import android.app.Activity
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,12 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -45,14 +40,13 @@ import com.nyp.mgp_a1_app.ui.pages.ProjectPage
 import com.nyp.mgp_a1_app.ui.pages.TimeFilter
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.state.Tab
-import com.nyp.mgp_a1_app.ui.pages.PopupExitApp
+import com.nyp.mgp_a1_app.ui.pages.ExitAppDialog
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
-import java.time.LocalDate
-
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         setContent {
             ScaffoldingTheme(false) {
                 AppScaffold(viewModel<DatabaseViewModel>())
@@ -74,7 +68,8 @@ fun AppScaffold(databaseVM: DatabaseViewModel) {
 fun MainScaffold(databaseVM: DatabaseViewModel) {
     // rememberSaveable, not remember: the selected tab must survive a rotation.
     var selectedTab by rememberSaveable { mutableStateOf(Tab.PAGE1) }
-    var showExitPopup by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var showExit by rememberSaveable { mutableStateOf(false) }
 
     val nav = databaseVM.navVM
     val route = nav.current
@@ -84,7 +79,7 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
             val rbVM = databaseVM.revertBackVM
             when (rbVM.revertType) {
                 RevertType.REVERT -> rbVM.revert()
-                RevertType.EXIT -> showExitPopup = true
+                RevertType.EXIT -> showExit = true
             }
         }
     else
@@ -155,18 +150,12 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
         }
     }
 
-    AnimatedVisibility(
-        visible = showExitPopup,
-        enter = fadeIn(),
-        exit = fadeOut()
-    ) {
-        Box(Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.5f))
-            .pointerInput(Unit) { detectTapGestures {} } )
+    if (showExit) {
+        ExitAppDialog(
+            onDismiss = { showExit = false },
+            onConfirmExit = { (context as? Activity)?.finish() }
+        )
     }
-
-    if (showExitPopup) PopupExitApp(onValueChange = { showExitPopup = false } )
 }
 
 @Preview

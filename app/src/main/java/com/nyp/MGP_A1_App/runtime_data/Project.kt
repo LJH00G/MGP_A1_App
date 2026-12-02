@@ -135,6 +135,7 @@ data class Project(
     var description: String = "",
     var versionID: UInt = 0u,
     var done: Boolean = false,
+    var lastEditDate: LocalDateTime = LocalDateTime.now(),
     var pinned: Boolean = false,
     val tagLabels: Array<String> = Array(TaskTag.TOTAL_TAGS) { "" },
     val columnList: MutableList<ProjectColumn> = mutableListOf(ProjectColumn("ToDo")),
@@ -153,6 +154,7 @@ data class Project(
                 description = jsonObj.getString("description"),
                 versionID = jsonObj.getInt("versionID").toUInt(),
                 done = jsonObj.getBoolean("done"),
+                lastEditDate = LocalDateTime.parse(jsonObj.getString("lastEditDate")),
                 pinned = jsonObj.getBoolean("pinned"),
                 tagLabels = jsonObj.getJSONArray("tagLabels").getArray { any ->
                     any as? String ?: ""
@@ -171,6 +173,7 @@ data class Project(
             put("description", description)
             put("versionID", versionID)
             put("done", done)
+            put("lastEditDate", lastEditDate)
             put("pinned", pinned)
             put("tagLabels", JSONArray(tagLabels))
             put("columnList", columnList.toJSON { column ->
@@ -190,6 +193,7 @@ data class Project(
     "description": "Default Description",
     "versionID": 1,
     "done": false,
+    "lastEditDate": "2026-12-01T12:30:30"
     "pinned": false,
     "tagLabels": [
         "red",
