@@ -74,13 +74,15 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
     println("compose MainScaffold")
 
     // rememberSaveable, not remember: the selected tab must survive a rotation.
-    var selectedTab by rememberSaveable { mutableStateOf(Tab.HOME) }
+
     var showExitPopup by remember { mutableStateOf(false) }
 
+    val dVM = databaseVM.directoryVM
+    var selectedTab by dVM.states.mainTab
+
     BackHandler(enabled = true) {
-        val rbVM = databaseVM.directoryVM
-        when (rbVM.revertType) {
-            RevertType.REVERT -> rbVM.revert()
+        when (dVM.revertType) {
+            RevertType.REVERT -> dVM.revert()
             RevertType.EXIT -> showExitPopup = true
         }
     }
@@ -94,7 +96,6 @@ fun MainScaffold(databaseVM: DatabaseViewModel) {
                     NavigationBarItem(
                         selected = selectedTab == tab,
                         onClick = {
-                            val dVM = databaseVM.directoryVM
                             println("selectedTab: $selectedTab, setting it as $tab")
 
                             selectedTab = tab

@@ -7,11 +7,10 @@ import kotlin.reflect.KClass
 @Serializable
 enum class TimeFilter(val label: String) : I_DirectoryState {
 
-    DAY("Day") { override val isFinal = true },
-    WEEK("Week") { override val isFinal = true },
-    MONTH("Month") { override val isFinal = true };
+    DAY("Day"),
+    WEEK("Week"),
+    MONTH("Month");
 
     override val childStateType = null
-
 
 }

@@ -76,8 +76,10 @@ fun getWeekOfYear(date: LocalDate = LocalDate.now()): Int {
 @Composable
 fun CalendarPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 {
-    var view by rememberSaveable() { mutableStateOf(TimeFilter.MONTH) }
-    var date by rememberSaveable() { mutableStateOf(LocalDate.now()) }
+
+    val dVM = databaseVM.directoryVM
+    var view by dVM.states.calendarView
+    var date by dVM.states.calendarDate
 
     fun changeView(viewFilter: TimeFilter) {
         view = viewFilter
