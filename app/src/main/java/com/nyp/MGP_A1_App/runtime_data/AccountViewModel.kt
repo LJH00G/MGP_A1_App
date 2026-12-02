@@ -17,7 +17,7 @@ class AccountViewModel : ViewModel() {
     var account = Account()
         private set
 
-    fun login(username: String, password: String) {
+    fun login(username: String, password: String, projectVM: ProjectViewModel) {
 
         if (_state == AccountState.Loading)
             return
