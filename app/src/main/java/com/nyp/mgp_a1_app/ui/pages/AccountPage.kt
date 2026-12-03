@@ -71,13 +71,13 @@ fun AccountPageHeader(modifier: Modifier = Modifier, databaseVM: DatabaseViewMod
         ) {
             Text(
                 databaseVM.accountVM.account.username,
-                color = MaterialTheme.colorScheme.onSecondary,
+                color = MaterialTheme.colorScheme.onPrimary,
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 databaseVM.accountVM.account.email,
-                color = MaterialTheme.colorScheme.onSecondary,
+                color = MaterialTheme.colorScheme.onPrimary,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Light
             )
@@ -123,7 +123,7 @@ fun AccountPageHeader(modifier: Modifier = Modifier, databaseVM: DatabaseViewMod
                         .background(background),
                     icon = {
                         Icon(
-                            painter = painterResource(item.id),
+                            painter = painterResource(item.icon),
                             contentDescription = "",
                             tint = iconTint)
                     }
@@ -143,7 +143,19 @@ fun BulletedItem(modifier: Modifier = Modifier, text: String = "") {
 fun AccountPagePreview() {
     ScaffoldingTheme(false, darkTheme = true) {
         val databaseVM = DatabaseViewModel()
-        databaseVM.accountVM.login_mockCustom(AccountState.LoggedIn)
+        databaseVM.accountVM.mock_loginCustom(AccountState.LoggedIn)
+        databaseVM.projectVM.mock_EnableAll()
+        AccountPage(databaseVM = databaseVM)
+    }
+}
+
+@Preview
+@Composable
+fun AccountPagePreview_loading() {
+    ScaffoldingTheme(false, darkTheme = true) {
+        val databaseVM = DatabaseViewModel()
+        databaseVM.accountVM.mock_loginCustom(AccountState.LoggedIn)
+        databaseVM.projectVM.mock_DisableAll()
         AccountPage(databaseVM = databaseVM)
     }
 }

@@ -140,7 +140,7 @@ fun LoginPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel) {
                         Icon(
                             painterResource(passwordState.icon),
                             passwordState.label,
-                            modifier.clickable() { passwordState = cyclePasswordState(passwordState) }
+                            modifier.clickable { passwordState = cyclePasswordState(passwordState) }
                         )
                     },
                     singleLine = true,
@@ -231,6 +231,8 @@ fun LoginPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel) {
 @Composable
 fun LoginPagePreview() {
     ScaffoldingTheme(false, darkTheme = true) {
-        LoginPage(databaseVM = viewModel<DatabaseViewModel>())
+        val databaseVM = DatabaseViewModel()
+        databaseVM.accountVM.mock_loginCustom(AccountState.LoggedIn)
+        LoginPage(databaseVM = databaseVM)
     }
 }

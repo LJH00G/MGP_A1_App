@@ -54,17 +54,17 @@ class MainActivity : ComponentActivity() {
 
         // Aizzul's note: I put this here so that it only runs once every app launch
         if (savedInstanceState == null) {
-            dbVM.accountVM.login_mockCustom(AccountState.LoggedIn)
+            // this should be removed in actual release build
+            dbVM.accountVM.mock_loginCustom(AccountState.LoggedIn)
             println("app started")
         }
 
         setContent {
-            val themeMode by dbVM.settingsVM.themeMode.collectAsStateWithLifecycle()
-            ScaffoldingTheme(false, when(themeMode) {
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-            }) {
+
+            ScaffoldingTheme(
+                false,
+                dbVM.settingsVM.isDarkTheme()
+            ) {
                 AppScaffold(dbVM)
             }
         }

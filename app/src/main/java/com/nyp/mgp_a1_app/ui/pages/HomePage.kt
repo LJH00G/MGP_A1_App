@@ -43,6 +43,7 @@ import com.nyp.mgp_a1_app.runtime_data.TaskRelation
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.state.ScopePeek
 import com.nyp.mgp_a1_app.state.ThemeMode
+import com.nyp.mgp_a1_app.ui.theme.CustomTheme
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 import java.time.Duration
 import java.time.LocalDateTime
@@ -425,8 +426,8 @@ fun TaskTile(task: Task, project: Project, modifier: Modifier = Modifier, showDu
                             .padding(PaddingValues(horizontal = 5.dp))
                             .size(5.dp)
                             .clip(CircleShape)
-                            .background(tagColor.themedColor.getColor(theme = theme))
-                    ) {}
+                            .background(tagColor.themedColor.color)
+                    )
                 }
             }
             if (showDueDate) {
@@ -470,7 +471,7 @@ fun LoadingTile(modifier: Modifier = Modifier, angle: Float) {
                 RoundedCornerShape(15.dp)
             )
             .background(
-                MaterialTheme.colorScheme.surface
+                CustomTheme.colorScheme.loading
             )
             .padding(10.dp),
         contentAlignment = Alignment.Center
@@ -479,7 +480,7 @@ fun LoadingTile(modifier: Modifier = Modifier, angle: Float) {
             painterResource(R.drawable.ic_loading),
             "loading",
             modifier.rotate(angle),
-            tint = MaterialTheme.colorScheme.onPrimary
+            tint = CustomTheme.colorScheme.onLoading
         )
     }
 }
@@ -489,7 +490,21 @@ fun LoadingTile(modifier: Modifier = Modifier, angle: Float) {
 fun HomePagePreview() {
     ScaffoldingTheme (dynamicColor = false, true) {
         val dataVM = viewModel<DatabaseViewModel>()
-        dataVM.accountVM.login_mockCustom(AccountState.LoggedIn)
+        dataVM.accountVM.mock_loginCustom(AccountState.LoggedIn)
+        dataVM.projectVM.mock_EnableAll()
+        HomePage(
+            databaseVM = dataVM
+        )
+    }
+}
+
+@Preview
+@Composable
+fun HomePagePreview_loading() {
+    ScaffoldingTheme (dynamicColor = false, true) {
+        val dataVM = viewModel<DatabaseViewModel>()
+        dataVM.accountVM.mock_loginCustom(AccountState.LoggedIn)
+        dataVM.projectVM.mock_DisableAll()
         HomePage(
             databaseVM = dataVM
         )

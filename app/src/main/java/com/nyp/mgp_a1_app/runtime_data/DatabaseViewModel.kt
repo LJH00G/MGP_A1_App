@@ -6,6 +6,6 @@ class DatabaseViewModel : ViewModel() {
     val accountVM = AccountViewModel()
     val projectVM = ProjectViewModel()
     val directoryVM = DirectoryViewModel()
-
     val settingsVM = SettingsViewModel()
+    val utilityVM = UtilityViewModel()
 }

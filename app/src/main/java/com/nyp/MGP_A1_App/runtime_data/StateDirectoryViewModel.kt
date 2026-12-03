@@ -29,7 +29,9 @@ class DirectoryViewModel : ViewModel() {
         push(StateDirectory(listOf(directoryState)))
     }
     inline fun <reified T : I_DirectoryState> push(directoryState: RevertibleState<T>) {
-        push(StateDirectory.recompile(topStateDirectoryInBuffer.stateStack, directoryState))
+        val recompiledDirectory = StateDirectory.recompile(topStateDirectoryInBuffer.stateStack, directoryState)
+        if (recompiledDirectory != null)
+            push(recompiledDirectory)
     }
 
     fun push(stateDirectory: StateDirectory) {

@@ -28,7 +28,7 @@ class ProjectViewModel : ViewModel() {
      * check [sortedTaskListIsAvailable] before accessing it
      */
     val sortedTaskList = _sortedTaskList.asStateFlow()
-    private val _sortedTaskListIsAvailable = MutableStateFlow(false)
+    private val _sortedTaskListIsAvailable = MutableStateFlow(true)
     /**
      * depends on [syncingProjects] == false
      */
@@ -264,7 +264,7 @@ class ProjectViewModel : ViewModel() {
 
     fun generateSortedTaskList() {
         println("ProjectViewModel.generateSortedTaskList() | called")
-        if (_sortedTaskListIsAvailable.value)
+        if (!_sortedTaskListIsAvailable.value)
             return
 
         _sortedTaskListIsAvailable.update { false }
@@ -320,5 +320,16 @@ class ProjectViewModel : ViewModel() {
             _syncingProjects.update { false }
             println("ProjectViewModel.trackAllProjectSyncing() | ended tracking")
         }
+    }
+
+    fun mock_EnableAll(focusedProjectSyncState: UIProjectSyncState = UIProjectSyncState.Synced) {
+        _syncingProjects.value = false
+        _sortedTaskListIsAvailable.value = true
+        _focusedProjectSyncState.value = focusedProjectSyncState
+    }
+    fun mock_DisableAll(focusedProjectSyncState: UIProjectSyncState = UIProjectSyncState.Loading) {
+        _syncingProjects.value = true
+        _sortedTaskListIsAvailable.value = false
+        _focusedProjectSyncState.value = focusedProjectSyncState
     }
 }

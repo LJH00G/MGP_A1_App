@@ -396,7 +396,19 @@ fun DataCell(date: LocalDate, taskCount: Int, isToday: Boolean, onClick: () -> U
 fun CalendarPagePreview() {
     ScaffoldingTheme (dynamicColor = false, false) {
         val dataVM = viewModel<DatabaseViewModel>()
-        dataVM.accountVM.login_mockCustom(AccountState.LoggedIn)
+        dataVM.accountVM.mock_loginCustom(AccountState.LoggedIn)
+        dataVM.projectVM.mock_EnableAll()
+        CalendarPage(databaseVM = dataVM)
+    }
+}
+
+@Preview
+@Composable
+fun CalendarPagePreview_loading() {
+    ScaffoldingTheme (dynamicColor = false, false) {
+        val dataVM = viewModel<DatabaseViewModel>()
+        dataVM.accountVM.mock_loginCustom(AccountState.LoggedIn)
+        dataVM.projectVM.mock_DisableAll()
         CalendarPage(databaseVM = dataVM)
     }
 }

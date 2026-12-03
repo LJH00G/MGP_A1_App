@@ -57,6 +57,38 @@ private val LightColorScheme = lightColorScheme(
     onError = Color(0xFFFF0000)
 )
 
+
+data class CustomColorScheme (
+    val loading: Color,
+    val onLoading: Color
+)
+
+val lightCustomColorScheme = CustomColorScheme(
+    loading = Color(0x0D00BBFF),
+    onLoading = Color(0x80003E86)
+)
+
+val darkCustomColorScheme = CustomColorScheme(
+    loading = Color(0x0D84DEFF),
+    onLoading = Color(0x807BC6FF)
+)
+
+data object CustomTheme {
+
+    var colorScheme = lightCustomColorScheme
+        private set
+
+    var isDarkTheme = false
+        private set
+
+    @Composable
+    fun Init(darkTheme: Boolean = isSystemInDarkTheme()) {
+        colorScheme = if (darkTheme) darkCustomColorScheme else lightCustomColorScheme
+        isDarkTheme = darkTheme
+    }
+}
+
+
 @Composable
 fun ScaffoldingTheme(
     // Dynamic color is available on Android 12+
@@ -73,6 +105,8 @@ fun ScaffoldingTheme(
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
+
+    CustomTheme.Init(darkTheme)
 
     MaterialTheme(
         colorScheme = colorScheme,

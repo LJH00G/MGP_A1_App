@@ -47,10 +47,15 @@ data class StateDirectory(
          *
          * if cannot find a state in [existingStack] that has the same type as [directoryState],
          * try to add [directoryState] to the top of [existingStack]
+         *
+         * @return
+         * recompiled directory
+         *
+         * return null instead if [directoryState] is the exact same as [existingStack].last()
          */
-        inline fun <reified T : I_DirectoryState> recompile(existingStack: List<I_RevertibleState>, directoryState: RevertibleState<T>): StateDirectory {
+        inline fun <reified T : I_DirectoryState> recompile(existingStack: List<I_RevertibleState>, directoryState: RevertibleState<T>): StateDirectory? {
             val stack = existingStack.toMutableList()
-            println("Directory.recompile() | regenerating directory with existingStack: $existingStack and directoryState: $directoryState")
+            println("Directory.recompile() | recompile directory with existingStack: $existingStack and directoryState: $directoryState")
 
             var foundIt = -1
             for (i in stack.indices.reversed())
@@ -71,6 +76,11 @@ data class StateDirectory(
                 println("added state to stack")
             }
             else {
+                if (foundIt == stack.size - 1 && existingStack.last().storedState as T == directoryState.storedState) {
+                    println("Directory.recompile() | directoryState is the same as existingStack.last(), discarding recompilation")
+                    return null
+                }
+
                 val subDirectoryStates = stack.subList(foundIt, stack.size)
                 println("removed subDirectoryStates: $subDirectoryStates")
                 subDirectoryStates.clear()
@@ -78,7 +88,7 @@ data class StateDirectory(
                 stack.add(directoryState)
             }
 
-            println("Directory.recompile() | regenerate directory finished, result stack: $stack")
+            println("Directory.recompile() | recompile directory finished, result stack: $stack")
             return StateDirectory(stack)
         }
     }

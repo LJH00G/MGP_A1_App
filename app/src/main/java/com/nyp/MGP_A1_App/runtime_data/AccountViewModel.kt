@@ -46,7 +46,8 @@ class AccountViewModel : ViewModel() {
         account = Account()
     }
 
-    fun login_mockCustom(accountState: AccountState) {
+
+    fun mock_loginCustom(accountState: AccountState) {
         _state.value = accountState;
         if (accountState == AccountState.LoggedIn)
             account = Account(1u, "qwerty", "qwerty@email.com", "qwerty123NYP")
