@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
 import com.nyp.mgp_a1_app.runtime_data.Project
 import com.nyp.mgp_a1_app.runtime_data.Task
+import com.nyp.mgp_a1_app.runtime_data.TaskRelation
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 import java.time.Duration
@@ -66,16 +67,7 @@ fun Duration.toReadable(): String {
 fun HomePage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 { // Main Column
     var selectedScope by rememberSaveable { mutableStateOf(ScopePeek.PROJECT) }
-    //val tasksPerProject: MutableList<MutableList<MutableList<Task>>> = mutableListOf()
-    //for (i in 0..< databaseVM.projectVM.projectList.count()) {
-        //tasksPerProject.add(mutableListOf())
-        //for (j in 0..< databaseVM.projectVM.projectList[i].columnList.count()) {
-            //tasksPerProject[i].add(mutableListOf())
-            //for (k in 0..< databaseVM.projectVM.projectList[i].columnList[j].taskList.count()) {
-                //tasksPerProject[i][j].add(databaseVM.projectVM.projectList[i].columnList[j].taskList[k])
-            //}
-        //}
-    //}
+    var showProjectDialog by rememberSaveable { mutableStateOf(false) }
 
     val pVM = databaseVM.projectVM
     val projectList by pVM.projectList.collectAsState()
@@ -102,280 +94,302 @@ fun HomePage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
         Spacer(modifier.size(10.dp))
         Row(modifier.fillMaxWidth())
         {
-            Box(
+            TopPriorityBox(sortedTaskList, sortedTaskListIsAvailable, angle, modifier)
+            Spacer(modifier.width(10.dp))
+            Column(modifier.fillMaxHeight()) {
+                PinnedProjectBox(projectList, syncingProjects, angle, modifier)
+                Spacer(modifier.height(10.dp))
+                QuickAccessBox(
+                    onClickPlus = { showProjectDialog = true },
+                    selectedScope = selectedScope,
+                    onChangeScope = { scope -> selectedScope = scope },
+                    taskList = sortedTaskList,
+                    projectList = projectList,
+                    isTaskListAvailable = sortedTaskListIsAvailable,
+                    syncingProjects = syncingProjects,
+                    loadingAngle = angle,
+                    modifier = modifier
+                )
+            }
+        }
+    }
+
+    if (showProjectDialog) {
+        CreateProjectDialog(
+            onCancel = { showProjectDialog = false },
+            onCreate = { projectName, projectDescription ->
+                // Create implementation here, then remove placeholder below
+                println("Name: ${projectName}, Description: ${projectDescription}.")
+            }
+        )
+    }
+}
+
+@Composable
+fun TopPriorityBox(taskList: List<TaskRelation>, isTaskListAvailable: Boolean, loadingAngle: Float, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .width(160.dp)
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(modifier
+            .fillMaxSize()
+            .padding(10.dp))
+        {
+            Text(if (isTaskListAvailable) "${taskList.count()}" else "-", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+            Text("Tasks due", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
+            Spacer(modifier.size(10.dp))
+            Column(
                 modifier
-                    .width(160.dp)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-            ) {
-                Column(modifier
                     .fillMaxSize()
-                    .padding(10.dp))
-                {
-                    Text(if (sortedTaskListIsAvailable) "${sortedTaskList.count()}" else "-", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
-                    Text("Tasks due", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
-                    Spacer(modifier.size(10.dp))
-                    Column(
-                        modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(5))
-                            .background(MaterialTheme.colorScheme.background),
-                        horizontalAlignment = Alignment.CenterHorizontally)
-                    {
-                        Text("Top Priority", modifier.padding(top = 10.dp), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
-                        Spacer(modifier.size(10.dp))
-                        if (sortedTaskListIsAvailable) {
-                            LazyColumn(modifier.padding(10.dp)) {
-                                items(sortedTaskList) { item ->
-                                    TaskTile(item.task, item.project, showDueDate = true)
-                                    Spacer(modifier.size(10.dp))
-                                }
-                            }
+                    .clip(RoundedCornerShape(5))
+                    .background(MaterialTheme.colorScheme.background),
+                horizontalAlignment = Alignment.CenterHorizontally)
+            {
+                Text("Top Priority", modifier.padding(top = 10.dp), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
+                Spacer(modifier.size(10.dp))
+                if (isTaskListAvailable) {
+                    LazyColumn(modifier.padding(10.dp)) {
+                        items(taskList) { item ->
+                            TaskTile(item.task, item.project, showDueDate = true)
+                            Spacer(modifier.size(10.dp))
                         }
-                        else {
-                            LazyColumn(modifier.padding(10.dp)) {
-                                items(10) {
-                                    LoadingTile(modifier, angle)
-                                    Spacer(modifier.size(10.dp))
-                                }
-                            }
+                    }
+                }
+                else {
+                    LazyColumn(modifier.padding(10.dp)) {
+                        items(10) {
+                            LoadingTile(modifier, loadingAngle)
+                            Spacer(modifier.size(10.dp))
                         }
                     }
                 }
             }
+        }
+    }
+}
 
-            Spacer(modifier.width(10.dp))
+@Composable
+fun PinnedProjectBox(projectList: List<Project>, syncingProjects: Boolean, loadingAngle: Float, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 100.dp, max = 300.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(modifier.padding(10.dp)) {
+            Row {
+                Icon(painter = painterResource(R.drawable.ic_pin), contentDescription = "", modifier.padding(top = 4.dp) , tint = MaterialTheme.colorScheme.onPrimary)
+                Spacer(modifier.width(5.dp))
+                Text("Projects", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+            }
 
-            Column(modifier.fillMaxHeight()) {
-                Box(
-                    modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 100.dp, max = 300.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                ) {
-                    Column(modifier.padding(10.dp)) {
-                        Row {
-                            Icon(painter = painterResource(R.drawable.ic_pin), contentDescription = "", modifier.padding(top = 4.dp) , tint = MaterialTheme.colorScheme.onPrimary)
-                            Spacer(modifier.width(5.dp))
-                            Text("Projects", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
-                        }
+            Spacer(modifier.size(10.dp))
 
-                        Spacer(modifier.size(10.dp))
-
-                        if (syncingProjects) {
-                            LoadingTile(modifier, angle)
-                        }
-                        else {
-                            LazyColumn {
-                                items(projectList) { project ->
-                                    if (project.pinned) {
-                                        Box(
-                                            modifier
-                                                .fillMaxWidth()
-                                                .heightIn(min = 40.dp)
-                                                .clip(
-                                                    RoundedCornerShape(15.dp)
-                                                )
-                                                .background(MaterialTheme.colorScheme.surface)
-                                                .padding(10.dp)
-                                        ) {
-                                            Text(
-                                                project.name,
-                                                modifier.padding(5.dp),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                        Spacer(modifier.size(10.dp))
-                                    }
-                                }
+            if (syncingProjects) {
+                LoadingTile(modifier, loadingAngle)
+            }
+            else {
+                LazyColumn {
+                    items(projectList) { project ->
+                        if (project.pinned) {
+                            Box(
+                                modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 40.dp)
+                                    .clip(
+                                        RoundedCornerShape(15.dp)
+                                    )
+                                    .background(MaterialTheme.colorScheme.surface)
+                                    .padding(10.dp)
+                            ) {
+                                Text(
+                                    project.name,
+                                    modifier.padding(5.dp),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
+                            Spacer(modifier.size(10.dp))
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun QuickAccessBox(onClickPlus: () -> Unit, selectedScope: ScopePeek, onChangeScope: (ScopePeek) -> Unit, taskList: List<TaskRelation>, projectList: List<Project>, isTaskListAvailable: Boolean, syncingProjects: Boolean, loadingAngle: Float, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .heightIn(min = 400.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(modifier.padding(10.dp)) {
+            Text("Quick Access", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+            Spacer(modifier.height(10.dp))
+            Row (modifier.fillMaxWidth()) {
+                Spacer(modifier.weight(0.2f))
+                Button(
+                    onClick = onClickPlus,
+                    modifier
+                        .size(50.dp)
+                        .weight(1f),
+                    contentPadding = PaddingValues(0.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Icon(painter = painterResource(R.drawable.ic_plus), contentDescription = "", modifier.size(30.dp).rotate(180f), tint = MaterialTheme.colorScheme.onPrimary)
+                }
+
+                Spacer(modifier.weight(0.2f))
+            }
+
+            Spacer(modifier.height(10.dp))
+            Column {
+                SecondaryTabRow(selectedTabIndex = selectedScope.ordinal, modifier.clip(
+                    RoundedCornerShape(10.dp))) {
+                    ScopePeek.entries.forEach {
+                            item -> Tab(
+                        selected = selectedScope == item,
+                        onClick = { onChangeScope(item) },
+                        text = { Text(item.label) }
+                    )
                     }
                 }
 
                 Spacer(modifier.height(10.dp))
 
-                Box(
-                    modifier
-                        .fillMaxSize()
-                        .heightIn(min = 400.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                ) {
-                    Column(modifier.padding(10.dp)) {
-                        Text("Quick Access", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
-                        Spacer(modifier.height(10.dp))
-                        Row (modifier.fillMaxWidth()) {
-                            Spacer(modifier.weight(0.2f))
-                            Button({},
-                                modifier
-                                    .size(50.dp)
-                                    .weight(1f),
-                                contentPadding = PaddingValues(0.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                                Icon(painter = painterResource(R.drawable.ic_plus), contentDescription = "", modifier.size(30.dp).rotate(180f), tint = MaterialTheme.colorScheme.onPrimary)
-                            }
-
-                            Spacer(modifier.weight(0.2f))
-
-                            Button({},
-                                modifier
-                                    .size(50.dp)
-                                    .weight(1f),
-                                contentPadding = PaddingValues(0.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                                Icon(painter = painterResource(R.drawable.ic_continue), contentDescription = "", modifier.size(30.dp).rotate(180f), tint = MaterialTheme.colorScheme.onPrimary)
-                            }
-                            Spacer(modifier.weight(0.2f))
+                when (selectedScope) {
+                    ScopePeek.PROJECT -> {
+                        Text("Recently Edited", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
+                        Spacer(modifier.height(5.dp))
+                        if (syncingProjects) {
+                            LoadingTile(modifier, loadingAngle)
                         }
+                        else {
+                            val recentProjects = projectList
+                                .filter { it.lastEditDate > LocalDateTime.now().minusDays(7) }
+                                .sortedBy { it.lastEditDate }
 
-                        Spacer(modifier.height(10.dp))
-                        Column {
-                            SecondaryTabRow(selectedTabIndex = selectedScope.ordinal, modifier.clip(
-                                RoundedCornerShape(10.dp))) {
-                                ScopePeek.entries.forEach {
-                                    item -> Tab(
-                                        selected = selectedScope == item,
-                                        onClick = { selectedScope = item },
-                                        text = { Text(item.label) }
-                                    )
+                            LazyColumn(modifier.padding(10.dp)) {
+                                items(recentProjects) { project ->
+                                    Box(
+                                        modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 40.dp)
+                                            .clip(
+                                                RoundedCornerShape(15.dp)
+                                            )
+                                            .background(
+                                                MaterialTheme.colorScheme.surface
+                                            )
+                                            .padding(10.dp)
+                                    ) {
+                                        Text(
+                                            project.name,
+                                            modifier.padding(5.dp),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Spacer(modifier.size(10.dp))
                                 }
-                            }
-
-                            Spacer(modifier.height(10.dp))
-
-                            when (selectedScope) {
-                                ScopePeek.PROJECT -> {
-                                    Text("Recently Edited", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
-                                    Spacer(modifier.height(5.dp))
-                                    if (syncingProjects) {
-                                        LoadingTile(modifier, angle)
-                                    }
-                                    else {
-                                        val recentProjects = projectList
-                                            .filter { it.lastEditDate > LocalDateTime.now().minusDays(7) }
-                                            .sortedBy { it.lastEditDate }
-
-                                        LazyColumn(modifier.padding(10.dp)) {
-                                            items(recentProjects) { project ->
-                                                Box(
-                                                    modifier
-                                                        .fillMaxWidth()
-                                                        .heightIn(min = 40.dp)
-                                                        .clip(
-                                                            RoundedCornerShape(15.dp)
-                                                        )
-                                                        .background(
-                                                            MaterialTheme.colorScheme.surface
-                                                        )
-                                                        .padding(10.dp)
-                                                ) {
-                                                    Text(
-                                                        project.name,
-                                                        modifier.padding(5.dp),
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                                Spacer(modifier.size(10.dp))
-                                            }
-                                        }
-                                    }
-                                }
-                                ScopePeek.TASK ->
-                                    Column(modifier.fillMaxSize()) {
-                                        Text("Overdue", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
-                                        Spacer(modifier.size(10.dp))
-                                        if (sortedTaskListIsAvailable) {
-                                            val overdueTasks = sortedTaskList
-                                                .filter { LocalDateTime.now() > it.task.endDate }
-                                                .sortedBy { it.task.endDate }
-
-                                            if (overdueTasks.isEmpty()) {
-                                                Box(
-                                                    modifier
-                                                        .fillMaxWidth()
-                                                        .heightIn(min = 40.dp)
-                                                        .clip(
-                                                            RoundedCornerShape(15.dp)
-                                                        )
-                                                        .background(
-                                                            MaterialTheme.colorScheme.surface
-                                                        )
-                                                        .padding(10.dp)
-                                                ) {
-                                                    Text(
-                                                        text = "No overdue tasks! Great!",
-                                                        modifier.padding(5.dp),
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                            }
-                                            else {
-                                                LazyColumn(modifier.weight(1f)) {
-                                                    items(overdueTasks) {
-                                                            item ->
-                                                        TaskTile(item.task, item.project, showOverdue = true)
-                                                        Spacer(modifier.size(10.dp))
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        else {
-                                            LoadingTile(modifier, angle)
-                                        }
-                                        Spacer(modifier.size(10.dp))
-                                        Text("Upcoming", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
-                                        Spacer(modifier.size(10.dp))
-                                        if (sortedTaskListIsAvailable) {
-                                            val upcomingTasks = sortedTaskList
-                                                .filter { it.task.startDate in LocalDateTime.now()..LocalDateTime.now().plusDays(6) }
-                                                .sortedBy { it.task.startDate }
-
-                                            if (upcomingTasks.isEmpty()) {
-                                                Box(
-                                                    modifier
-                                                        .fillMaxWidth()
-                                                        .heightIn(min = 40.dp)
-                                                        .clip(
-                                                            RoundedCornerShape(15.dp)
-                                                        )
-                                                        .background(
-                                                            MaterialTheme.colorScheme.surface
-                                                        )
-                                                        .padding(10.dp)
-                                                ) {
-                                                    Text(
-                                                        text = "No upcoming tasks! Enjoy!",
-                                                        modifier.padding(5.dp),
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                            }
-                                            else {
-                                                LazyColumn(modifier.weight(1f)) {
-                                                    items(upcomingTasks) {
-                                                            item ->
-                                                        TaskTile(item.task, item.project, showUpcoming = true)
-                                                        Spacer(modifier.size(10.dp))
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        else {
-                                            LoadingTile(modifier, angle)
-                                        }
-                                    }
-
-
                             }
                         }
                     }
+                    ScopePeek.TASK ->
+                        Column(modifier.fillMaxSize()) {
+                            Text("Overdue", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
+                            Spacer(modifier.size(10.dp))
+                            if (isTaskListAvailable) {
+                                val overdueTasks = taskList
+                                    .filter { LocalDateTime.now() > it.task.endDate }
+                                    .sortedBy { it.task.endDate }
+
+                                if (overdueTasks.isEmpty()) {
+                                    Box(
+                                        modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 40.dp)
+                                            .clip(
+                                                RoundedCornerShape(15.dp)
+                                            )
+                                            .background(
+                                                MaterialTheme.colorScheme.surface
+                                            )
+                                            .padding(10.dp)
+                                    ) {
+                                        Text(
+                                            text = "No overdue tasks! Great!",
+                                            modifier.padding(5.dp),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                else {
+                                    LazyColumn(modifier.weight(1f)) {
+                                        items(overdueTasks) {
+                                                item ->
+                                            TaskTile(item.task, item.project, showOverdue = true)
+                                            Spacer(modifier.size(10.dp))
+                                        }
+                                    }
+                                }
+                            }
+                            else {
+                                LoadingTile(modifier, loadingAngle)
+                            }
+                            Spacer(modifier.size(10.dp))
+                            Text("Upcoming", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
+                            Spacer(modifier.size(10.dp))
+                            if (isTaskListAvailable) {
+                                val upcomingTasks = taskList
+                                    .filter { it.task.startDate in LocalDateTime.now()..LocalDateTime.now().plusDays(6) }
+                                    .sortedBy { it.task.startDate }
+
+                                if (upcomingTasks.isEmpty()) {
+                                    Box(
+                                        modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 40.dp)
+                                            .clip(
+                                                RoundedCornerShape(15.dp)
+                                            )
+                                            .background(
+                                                MaterialTheme.colorScheme.surface
+                                            )
+                                            .padding(10.dp)
+                                    ) {
+                                        Text(
+                                            text = "No upcoming tasks! Enjoy!",
+                                            modifier.padding(5.dp),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                else {
+                                    LazyColumn(modifier.weight(1f)) {
+                                        items(upcomingTasks) {
+                                                item ->
+                                            TaskTile(item.task, item.project, showUpcoming = true)
+                                            Spacer(modifier.size(10.dp))
+                                        }
+                                    }
+                                }
+                            }
+                            else {
+                                LoadingTile(modifier, loadingAngle)
+                            }
+                        }
+
+
                 }
             }
         }
