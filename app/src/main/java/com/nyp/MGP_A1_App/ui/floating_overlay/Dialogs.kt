@@ -1,4 +1,4 @@
-package com.nyp.mgp_a1_app.ui.pages
+package com.nyp.mgp_a1_app.ui.floating_overlay
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

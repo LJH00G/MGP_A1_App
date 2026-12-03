@@ -43,7 +43,7 @@ import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 
 
 @Composable
-fun AccountPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
+fun AccountPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
 {
     val pVM = databaseVM.projectVM
     val projectList by pVM.projectList.collectAsState()
@@ -71,7 +71,9 @@ fun AccountPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
         AccountPageHeader(modifier, databaseVM)
         HorizontalDivider()
 
-        LazyColumn(modifier.fillMaxSize().padding(24.dp)) {
+        LazyColumn(modifier
+            .weight(1f)
+            .padding(24.dp)) {
             item {
                 Text(
                     text = "Tasks",
@@ -116,23 +118,21 @@ fun AccountPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
                 }
                 HorizontalDivider(modifier.padding(top = 10.dp, bottom = 10.dp))
             }
+        }
 
-            item {
-                ElevatedButton(
-                    onClick = {
-                        // Needs to be wired to work
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.elevatedButtonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError)) {
-                    Text(
-                        text = "Logout",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+        ElevatedButton(
+            onClick = {
+                // Needs to be wired to work
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.elevatedButtonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError)) {
+            Text(
+                text = "Logout",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
         }
 
     }
@@ -174,8 +174,10 @@ fun AccountPageHeader(modifier: Modifier = Modifier, databaseVM: DatabaseViewMod
                 .border(
                     border = BorderStroke(
                         2.dp,
-                        MaterialTheme.colorScheme.secondary),
-                    shape = RoundedCornerShape(15.dp)),
+                        MaterialTheme.colorScheme.secondary
+                    ),
+                    shape = RoundedCornerShape(15.dp)
+                ),
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             indicator = {},
             divider = {} ) {

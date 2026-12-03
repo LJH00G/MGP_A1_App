@@ -18,6 +18,9 @@ import kotlinx.coroutines.launch
 
 class ProjectViewModel : ViewModel() {
     private val _projectList = MutableStateFlow(MockInit.startupProjectList())
+    /**
+     * depends on [syncingProjects] == false
+     */
     val projectList = _projectList.asStateFlow()
     private val _projectInFocus = MutableStateFlow<Project?>(null)
     val projectInFocus = _projectInFocus.asStateFlow()
@@ -25,7 +28,7 @@ class ProjectViewModel : ViewModel() {
     val focusedProjectSyncState = _focusedProjectSyncState.asStateFlow()
     private val _sortedTaskList = MutableStateFlow<List<TaskRelation>>(emptyList())
     /**
-     * check [sortedTaskListIsAvailable] before accessing it
+     * depends on [sortedTaskListIsAvailable] == true
      */
     val sortedTaskList = _sortedTaskList.asStateFlow()
     private val _sortedTaskListIsAvailable = MutableStateFlow(true)

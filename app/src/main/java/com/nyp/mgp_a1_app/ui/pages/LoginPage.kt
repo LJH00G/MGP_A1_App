@@ -54,7 +54,7 @@ import com.nyp.mgp_a1_app.state.cyclePasswordState
 import com.nyp.mgp_a1_app.state.PasswordState
 
 @Composable
-fun LoginPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel) {
+fun LoginPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier) {
 
     println("compose LoginPage")
 
@@ -62,6 +62,9 @@ fun LoginPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel) {
     var passwordFieldInput by rememberSaveable { mutableStateOf("") }
     var passwordState by remember { mutableStateOf(PasswordState.NOT_VISIBLE) }
     val accountState = databaseVM.accountVM.state.collectAsState().value
+
+    if (databaseVM.directoryVM.topIndex != -1)
+        databaseVM.directoryVM.clearDirectories()
 
     Column(
         modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp),

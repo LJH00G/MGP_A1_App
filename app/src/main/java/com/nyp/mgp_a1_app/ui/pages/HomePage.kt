@@ -41,6 +41,7 @@ import com.nyp.mgp_a1_app.runtime_data.Task
 import com.nyp.mgp_a1_app.runtime_data.TaskRelation
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.state.ScopePeek
+import com.nyp.mgp_a1_app.ui.floating_overlay.CreateProjectDialog
 import com.nyp.mgp_a1_app.ui.theme.CustomTheme
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 import java.time.Duration
@@ -63,7 +64,7 @@ fun Duration.toReadable(): String {
 }
 
 @Composable
-fun HomePage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
+fun HomePage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
 { // Main Column
     var selectedScope by rememberSaveable { mutableStateOf(ScopePeek.PROJECT) }
     var showProjectDialog by rememberSaveable { mutableStateOf(false) }

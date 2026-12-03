@@ -1,5 +1,10 @@
 package com.nyp.mgp_a1_app.runtime_data
 
+import androidx.compose.material3.Button
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -9,9 +14,9 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class UtilityViewModel : ViewModel() {
 
+    /************************************ delayed callback ************************************/
     private val delayedCallbackJobMap = mutableMapOf<Int, Job>()
     private var idCounter = 0
-
 
     private fun getNewDelayedCallbackID(): Int {
         return idCounter++;
@@ -46,6 +51,25 @@ class UtilityViewModel : ViewModel() {
         }
 
         return id;
+    }
+
+
+    /************************************ snack bar ************************************/
+    val snackbarHostState = SnackbarHostState()
+
+
+    fun sendSnackbarMessage(
+        message: String,
+        actionLabel: String? = null,
+        withDismissAction: Boolean = actionLabel != null,
+        duration: SnackbarDuration = if (actionLabel == null) SnackbarDuration.Short else SnackbarDuration.Indefinite,
+        resultCallback: ((SnackbarResult) -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            val result = snackbarHostState.showSnackbar(message, actionLabel, withDismissAction, duration)
+            println("UtilityViewModel.sendSnackbarMessage() | showSnackbar returned result: $result")
+            resultCallback?.invoke(result)
+        }
     }
 
 }

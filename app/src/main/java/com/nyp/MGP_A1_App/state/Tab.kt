@@ -8,7 +8,7 @@ import kotlin.reflect.KClass
 enum class Tab(val label: String, @param:DrawableRes val icon: Int) : I_DirectoryState {
 
     HOME("Home", R.drawable.ic_home),
-    PROJECTS("Projects", R.drawable.ic_email),
+    PROJECTS("Projects", R.drawable.ic_email) { override val childStateType = ProjectPageState::class },
     CALENDAR("Calendar", R.drawable.ic_list) { override val childStateType = TimeFilter::class },
     ACCOUNT("Account", R.drawable.ic_star);
 

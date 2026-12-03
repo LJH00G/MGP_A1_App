@@ -83,7 +83,7 @@ import java.util.Locale
 fun getStartOfWeek(date: LocalDate): LocalDate = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
 @Composable
-fun CalendarPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
+fun CalendarPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
 {
     val dVM = databaseVM.directoryVM
     var view by dVM.states.calendarView
