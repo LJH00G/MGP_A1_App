@@ -35,19 +35,19 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
 import com.nyp.mgp_a1_app.runtime_data.Project
 import com.nyp.mgp_a1_app.runtime_data.Task
 import com.nyp.mgp_a1_app.runtime_data.TaskRelation
 import com.nyp.mgp_a1_app.state.AccountState
+import com.nyp.mgp_a1_app.state.ScopePeek
+import com.nyp.mgp_a1_app.state.ThemeMode
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 import java.time.Duration
 import java.time.LocalDateTime
 
-enum class ScopePeek(val label: String) {
-    PROJECT("Project"),
-    TASK("Task")
-}
+
 
 fun Duration.toReadable(): String {
     val totalMinutes = abs().toMinutes()
@@ -94,7 +94,7 @@ fun HomePage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
         Spacer(modifier.size(10.dp))
         Row(modifier.fillMaxWidth())
         {
-            TopPriorityBox(sortedTaskList, sortedTaskListIsAvailable, angle, modifier)
+            TopPriorityBox(sortedTaskList, sortedTaskListIsAvailable, angle, modifier, databaseVM.settingsVM.themeMode.collectAsStateWithLifecycle().value)
             Spacer(modifier.width(10.dp))
             Column(modifier.fillMaxHeight()) {
                 PinnedProjectBox(projectList, syncingProjects, angle, modifier)
@@ -108,7 +108,8 @@ fun HomePage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
                     isTaskListAvailable = sortedTaskListIsAvailable,
                     syncingProjects = syncingProjects,
                     loadingAngle = angle,
-                    modifier = modifier
+                    modifier = modifier,
+                    theme = databaseVM.settingsVM.themeMode.collectAsStateWithLifecycle().value
                 )
             }
         }
@@ -126,7 +127,7 @@ fun HomePage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 }
 
 @Composable
-fun TopPriorityBox(taskList: List<TaskRelation>, isTaskListAvailable: Boolean, loadingAngle: Float, modifier: Modifier = Modifier) {
+fun TopPriorityBox(taskList: List<TaskRelation>, isTaskListAvailable: Boolean, loadingAngle: Float, modifier: Modifier = Modifier, theme: ThemeMode = ThemeMode.SYSTEM) {
     Box(
         modifier
             .width(160.dp)
@@ -153,7 +154,7 @@ fun TopPriorityBox(taskList: List<TaskRelation>, isTaskListAvailable: Boolean, l
                 if (isTaskListAvailable) {
                     LazyColumn(modifier.padding(10.dp)) {
                         items(taskList) { item ->
-                            TaskTile(item.task, item.project, showDueDate = true)
+                            TaskTile(item.task, item.project, showDueDate = true, theme = theme)
                             Spacer(modifier.size(10.dp))
                         }
                     }
@@ -223,7 +224,7 @@ fun PinnedProjectBox(projectList: List<Project>, syncingProjects: Boolean, loadi
 }
 
 @Composable
-fun QuickAccessBox(onClickPlus: () -> Unit, selectedScope: ScopePeek, onChangeScope: (ScopePeek) -> Unit, taskList: List<TaskRelation>, projectList: List<Project>, isTaskListAvailable: Boolean, syncingProjects: Boolean, loadingAngle: Float, modifier: Modifier = Modifier) {
+fun QuickAccessBox(onClickPlus: () -> Unit, selectedScope: ScopePeek, onChangeScope: (ScopePeek) -> Unit, taskList: List<TaskRelation>, projectList: List<Project>, isTaskListAvailable: Boolean, syncingProjects: Boolean, loadingAngle: Float, modifier: Modifier = Modifier, theme: ThemeMode = ThemeMode.SYSTEM) {
     Box(
         modifier
             .fillMaxSize()
@@ -336,7 +337,7 @@ fun QuickAccessBox(onClickPlus: () -> Unit, selectedScope: ScopePeek, onChangeSc
                                     LazyColumn(modifier.weight(1f)) {
                                         items(overdueTasks) {
                                                 item ->
-                                            TaskTile(item.task, item.project, showOverdue = true)
+                                            TaskTile(item.task, item.project, showOverdue = true, theme = theme)
                                             Spacer(modifier.size(10.dp))
                                         }
                                     }
@@ -378,7 +379,7 @@ fun QuickAccessBox(onClickPlus: () -> Unit, selectedScope: ScopePeek, onChangeSc
                                     LazyColumn(modifier.weight(1f)) {
                                         items(upcomingTasks) {
                                                 item ->
-                                            TaskTile(item.task, item.project, showUpcoming = true)
+                                            TaskTile(item.task, item.project, showUpcoming = true, theme = theme)
                                             Spacer(modifier.size(10.dp))
                                         }
                                     }
@@ -397,7 +398,7 @@ fun QuickAccessBox(onClickPlus: () -> Unit, selectedScope: ScopePeek, onChangeSc
 }
 
 @Composable
-fun TaskTile(task: Task, project: Project, modifier: Modifier = Modifier, showDueDate: Boolean = false, showOverdue: Boolean = false, showUpcoming: Boolean = false) {
+fun TaskTile(task: Task, project: Project, modifier: Modifier = Modifier, showDueDate: Boolean = false, showOverdue: Boolean = false, showUpcoming: Boolean = false, theme: ThemeMode = ThemeMode.SYSTEM) {
     Box(
         modifier
             .fillMaxWidth()
@@ -424,7 +425,7 @@ fun TaskTile(task: Task, project: Project, modifier: Modifier = Modifier, showDu
                             .padding(PaddingValues(horizontal = 5.dp))
                             .size(5.dp)
                             .clip(CircleShape)
-                            .background(tagColor.themedColor.color)
+                            .background(tagColor.themedColor.getColor(theme = theme))
                     ) {}
                 }
             }

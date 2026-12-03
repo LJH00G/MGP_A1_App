@@ -184,8 +184,8 @@ fun WeekView(tasks: List<TaskRelation>, modifier: Modifier = Modifier) {
     fun shiftWeek(delta: Long)  {
         val next = weekStart.plusWeeks(delta)
         weekStartEpoch = when {
-            next < minWeekStart -> maxWeekStart.toEpochDay()
-            next > maxWeekStart -> minWeekStart.toEpochDay()
+            next < minWeekStart -> minWeekStart.toEpochDay()
+            next > maxWeekStart -> maxWeekStart.toEpochDay()
             else -> next.toEpochDay()
         }
     }

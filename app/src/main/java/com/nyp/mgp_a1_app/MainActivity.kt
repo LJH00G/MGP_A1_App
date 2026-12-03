@@ -7,6 +7,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
 import com.nyp.mgp_a1_app.runtime_data.RevertibleState
 import com.nyp.mgp_a1_app.runtime_data.RevertType
@@ -37,19 +40,31 @@ import com.nyp.mgp_a1_app.ui.pages.CalendarPage
 import com.nyp.mgp_a1_app.ui.pages.ProjectPage
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.state.Tab
+import com.nyp.mgp_a1_app.state.ThemeMode
 import com.nyp.mgp_a1_app.ui.pages.ExitAppDialog
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 
 class MainActivity : ComponentActivity() {
+    private val dbVM: DatabaseViewModel by viewModels()
+
     @SuppressLint("SourceLockedOrientationActivity")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        setContent {
-            val dbVM = DatabaseViewModel()
+
+        // Aizzul's note: I put this here so that it only runs once every app launch
+        if (savedInstanceState == null) {
             dbVM.accountVM.login_mockCustom(AccountState.LoggedIn)
             println("app started")
-            ScaffoldingTheme(false) {
+        }
+
+        setContent {
+            val themeMode by dbVM.settingsVM.themeMode.collectAsStateWithLifecycle()
+            ScaffoldingTheme(false, when(themeMode) {
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            }) {
                 AppScaffold(dbVM)
             }
         }
