@@ -51,7 +51,7 @@ import java.time.format.DateTimeFormatter
 import com.nyp.mgp_a1_app.R
 import androidx.compose.material3.Icon
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.lerp
@@ -64,14 +64,13 @@ import com.nyp.mgp_a1_app.state.TimeFilter
 import java.time.DayOfWeek
 import java.time.YearMonth
 import java.time.format.TextStyle
-import java.time.temporal.WeekFields
+import java.time.temporal.IsoFields
+import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
 
-fun getWeekOfYear(date: LocalDate = LocalDate.now()): Int {
-    val weekFields = WeekFields.of(Locale.getDefault())
-    return date.get(weekFields.weekOfYear())
-}
+
+fun getStartOfWeek(date: LocalDate): LocalDate = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
 @Composable
 fun CalendarPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
@@ -171,17 +170,36 @@ fun DayView(tasks: List<TaskRelation>, selectedDate: LocalDate, onDateChange: (L
 
 @Composable
 fun WeekView(tasks: List<TaskRelation>, modifier: Modifier = Modifier) {
-    var selectedWeek by rememberSaveable { mutableIntStateOf(getWeekOfYear()) }
-    val tasksByDay = remember(tasks, selectedWeek) { tasks.filter {getWeekOfYear(it.task.endDate.toLocalDate()) == selectedWeek} .groupBy { it.task.endDate.dayOfWeek } }
+    val dateFormatter = DateTimeFormatter.ofPattern("d MMM yyyy")
+    val today = remember { LocalDate.now() }
+
+    val minWeekStart = remember(today) { getStartOfWeek(LocalDate.of(today.year - 1,1,1)) }
+    val maxWeekStart = remember(today) { getStartOfWeek(LocalDate.of(today.year + 1, 1, 1)) }
+
+    var weekStartEpoch by rememberSaveable { mutableLongStateOf(getStartOfWeek(today).toEpochDay()) }
+    val weekStart = LocalDate.ofEpochDay(weekStartEpoch)
+    val weekEnd = weekStart.plusDays(6)
+    val weekNumber = weekStart.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)
+
+    fun shiftWeek(delta: Long)  {
+        val next = weekStart.plusWeeks(delta)
+        weekStartEpoch = when {
+            next < minWeekStart -> maxWeekStart.toEpochDay()
+            next > maxWeekStart -> minWeekStart.toEpochDay()
+            else -> next.toEpochDay()
+        }
+    }
+
+    val tasksByDay = remember(tasks, weekStartEpoch) { tasks.filter { it.task.endDate.toLocalDate() in weekStart..weekEnd } .groupBy { it.task.endDate.dayOfWeek } }
     val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = LocalDateTime.now().dayOfWeek.value)
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = today.dayOfWeek.value)
 
     Column(modifier.fillMaxSize()) {
         Row(modifier.fillMaxWidth().height(80.dp).padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center) {
 
-            Button({ selectedWeek -= 1 },
+            Button({ shiftWeek(-1) },
                 modifier
                     .size(50.dp),
                 contentPadding = PaddingValues(0.dp),
@@ -190,10 +208,16 @@ fun WeekView(tasks: List<TaskRelation>, modifier: Modifier = Modifier) {
             }
 
             Spacer(modifier.width(20.dp))
-            Text("Week $selectedWeek", style = MaterialTheme.typography.titleLarge)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Week $weekNumber", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "${weekStart.format(dateFormatter)} - ${weekEnd.format(dateFormatter)}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
             Spacer(modifier.width(20.dp))
 
-            Button({ selectedWeek += 1 },
+            Button({ shiftWeek(1) },
                 modifier
                     .size(50.dp),
                 contentPadding = PaddingValues(0.dp),
@@ -249,7 +273,7 @@ fun HourRow(hour: Int, tasks: List<TaskRelation>, modifier: Modifier = Modifier)
                     .padding(horizontal = 12.dp, vertical = 8.dp)) {
 
                     Text(item.task.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.surfaceVariant)
-                    Row() {
+                    Row {
                         for (tagColor in item.task.getAllTags(item.project)) {
                             Box(modifier
                                 .padding(PaddingValues(horizontal = 5.dp))
@@ -284,7 +308,7 @@ fun DayColumn(day: Int, tasks: List<TaskRelation>, modifier: Modifier = Modifier
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Text(item.task.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.surfaceVariant)
-                    Row() {
+                    Row {
                         for (tagColor in item.task.getAllTags(item.project)) {
                             Box(modifier
                                 .padding(PaddingValues(horizontal = 5.dp))
