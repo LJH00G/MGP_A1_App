@@ -1,8 +1,11 @@
 package com.nyp.mgp_a1_app.runtime_data
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 
-class DirectoryViewModel : ViewModel() {
+class DirectoryViewModel(
+    private var dbVM: DatabaseViewModel
+) : ViewModel() {
     /**
      * this should always contain at least 1 directory or else everything else will break
      *
@@ -19,14 +22,8 @@ class DirectoryViewModel : ViewModel() {
     val topStateDirectoryInBuffer: StateDirectory get() = stateDirectoryBuffer.last()
     val topIndex get() = stateDirectoryStack.size - 1
     val topIndexOfBuffer get() = stateDirectoryBuffer.size - 1
-    val revertType: RevertType get() {
-        return when (topIndex) {
-            0 -> RevertType.DEFAULT
-            1 -> RevertType.EXIT
-            else -> RevertType.REVERT
-        }
-    }
-
+    private val _revertType = mutableStateOf(RevertType.DEFAULT)
+    val revertType get() = _revertType.value
     val states = DirectoryStateHolder()
 
     /**
@@ -37,6 +34,7 @@ class DirectoryViewModel : ViewModel() {
     fun clearDirectories() {
         stateDirectoryStack.clear()
         stateDirectoryBuffer.clear()
+        updateRevertType()
     }
 
     /**
@@ -73,8 +71,10 @@ class DirectoryViewModel : ViewModel() {
             return
 
         stateDirectoryStack.add(topStateDirectoryInBuffer)
+
         stateDirectoryBuffer.clear()
         stateDirectoryBuffer.add(topStateDirectory)
+        updateRevertType()
 
         println("DirectoryViewModel.push() | pushed to stack. current stack size: ${stateDirectoryStack.size}, directory: $topStateDirectory")
     }
@@ -89,7 +89,9 @@ class DirectoryViewModel : ViewModel() {
         }
 
         stateDirectoryStack.removeAt(topIndex)
+
         stateDirectoryBuffer[0] = topStateDirectory
+        updateRevertType()
 
         println("DirectoryViewModel | popped stack. current stack size: ${stateDirectoryStack.size}, directory: $topStateDirectory")
         return true
@@ -101,9 +103,18 @@ class DirectoryViewModel : ViewModel() {
 
         if (pop()) {
             topStateDirectory.revert()
+            updateRevertType()
         }
 
         println("DirectoryViewModel | revert finished. current stack size: ${stateDirectoryStack.size}, directory: $topStateDirectory")
+    }
+
+    private fun updateRevertType() {
+        _revertType.value = when (topIndex) {
+            -1 -> RevertType.DEFAULT
+            0 -> RevertType.EXIT
+            else -> RevertType.REVERT
+        }
     }
 
 }

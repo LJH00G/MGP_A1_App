@@ -3,9 +3,9 @@ package com.nyp.mgp_a1_app.runtime_data
 import androidx.lifecycle.ViewModel
 
 class DatabaseViewModel : ViewModel() {
-    val accountVM = AccountViewModel()
-    val projectVM = ProjectViewModel()
-    val directoryVM = DirectoryViewModel()
-    val settingsVM = SettingsViewModel()
-    val utilityVM = UtilityViewModel()
+    val accountVM = AccountViewModel(this)
+    val projectVM = ProjectViewModel(this)
+    val directoryVM = DirectoryViewModel(this)
+    val settingsVM = SettingsViewModel(this)
+    val utilityVM = UtilityViewModel(this)
 }

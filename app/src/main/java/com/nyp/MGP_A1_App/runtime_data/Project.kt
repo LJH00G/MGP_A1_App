@@ -1,6 +1,13 @@
 package com.nyp.mgp_a1_app.runtime_data
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.asIntState
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import com.nyp.mgp_a1_app.state.ProjectSyncState
+import com.nyp.mgp_a1_app.state.UIProjectSyncState
 import com.nyp.mgp_a1_app.utility.getArray
 import com.nyp.mgp_a1_app.utility.getMutableList
 import com.nyp.mgp_a1_app.utility.toJSON
@@ -143,6 +150,7 @@ data class Project(
     val columnList: MutableList<ProjectColumn> = mutableListOf(ProjectColumn("ToDo"))
 ) {
     val syncState = MutableStateFlow(ProjectSyncState.UNSYNCED)
+    val stateObserver = mutableIntStateOf(0)
 
     companion object {
 
@@ -186,6 +194,10 @@ data class Project(
 
     fun valid(): Boolean {
         return id != INVALID_ID && versionID != INVALID_VERSION_ID
+    }
+
+    fun recompose() {
+        stateObserver.intValue++
     }
 }
 

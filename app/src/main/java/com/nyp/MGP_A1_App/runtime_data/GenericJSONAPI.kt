@@ -62,19 +62,19 @@ object GenericJSONAPI {
             GenericResult(value)
 
         } catch (e: JSONException) {
-            println(e.message)
+            println("catch (e: JSONException) | " + e.message)
             GenericResult(errorMessage = "application error occurred, please update the app")
         } catch (e: SocketTimeoutException) {
-            println(e.message)
+            println("catch (e: SocketTimeoutException) | " + e.message)
             GenericResult(errorMessage = "connection timeout, please try again later")
         } catch (e: SSLException) {
-            println(e.message)
+            println("catch (e: SSLException) | " + e.message)
             GenericResult(errorMessage = "cannot connect to server, please try again later")
         } catch (e: IOException) {
-            println(e.message)
+            println("catch (e: IOException) | " + e.message)
             GenericResult(errorMessage = "network error occurred please try again later")
         } catch (e: Exception) {
-            println(e.message)
+            println("catch (e: Exception) | " + e.message)
             GenericResult(errorMessage = "unknown error occurred, please try again later")
         } finally {
             println("getDataFromJSON() | end\n")

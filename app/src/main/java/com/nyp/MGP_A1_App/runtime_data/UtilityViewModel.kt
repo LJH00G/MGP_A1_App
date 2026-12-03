@@ -12,7 +12,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
-class UtilityViewModel : ViewModel() {
+class UtilityViewModel(
+    private var dbVM: DatabaseViewModel
+) : ViewModel() {
 
     /************************************ delayed callback ************************************/
     private val delayedCallbackJobMap = mutableMapOf<Int, Job>()

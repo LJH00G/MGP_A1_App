@@ -166,7 +166,7 @@ fun LoginPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier) {
             {
                 passwordState = PasswordState.NOT_VISIBLE
                 if (accountState != AccountState.Loading)
-                    databaseVM.accountVM.login(usernameFieldInput, passwordFieldInput, databaseVM.projectVM)
+                    databaseVM.accountVM.login(usernameFieldInput, passwordFieldInput)
             },
             modifier.size(btnWidth, 60.dp),
             elevation = ButtonDefaults.buttonElevation(

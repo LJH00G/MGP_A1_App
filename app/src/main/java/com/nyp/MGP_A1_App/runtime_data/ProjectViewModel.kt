@@ -1,5 +1,7 @@
 package com.nyp.mgp_a1_app.runtime_data
 
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nyp.mgp_a1_app.state.ProjectSyncState
@@ -14,9 +16,13 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
-class ProjectViewModel : ViewModel() {
+class ProjectViewModel(
+    private var dbVM: DatabaseViewModel
+) : ViewModel() {
+
     private val _projectList = MutableStateFlow(MockInit.startupProjectList())
     /**
      * depends on [syncingProjects] == false
@@ -38,6 +44,8 @@ class ProjectViewModel : ViewModel() {
     val sortedTaskListIsAvailable = _sortedTaskListIsAvailable.asStateFlow()
     private val _syncingProjects = MutableStateFlow(false)
     val syncingProjects = _syncingProjects.asStateFlow()
+
+    var stateObserver = mutableIntStateOf(0)
 
 
     fun isFocused(projectID: UInt): Boolean {
@@ -322,15 +330,46 @@ class ProjectViewModel : ViewModel() {
 
             _syncingProjects.update { false }
             println("ProjectViewModel.trackAllProjectSyncing() | ended tracking")
+
+            withContext(Dispatchers.Main) {
+                var count = 0
+                _projectList.value.forEach {
+                    if (it.syncState.value != ProjectSyncState.SYNCED)
+                        count++
+                }
+
+                if (count > 0) {
+                    dbVM.utilityVM.sendSnackbarMessage(
+                        "$count project has failed to sync with cloud",
+                        "try again?"
+                    ) { result ->
+                        when (result) {
+                            SnackbarResult.Dismissed -> {}
+                            SnackbarResult.ActionPerformed -> trySyncAllProjects()
+                        }
+                    }
+                }
+                else {
+                    dbVM.utilityVM.sendSnackbarMessage("all projects has successfully synced with cloud")
+                }
+
+            }
         }
     }
 
+
+
+    var mock_testingEnable = false
+        private set
+
     fun mock_EnableAll(focusedProjectSyncState: UIProjectSyncState = UIProjectSyncState.Synced) {
+        mock_testingEnable = true
         _syncingProjects.value = false
         _sortedTaskListIsAvailable.value = true
         _focusedProjectSyncState.value = focusedProjectSyncState
     }
     fun mock_DisableAll(focusedProjectSyncState: UIProjectSyncState = UIProjectSyncState.Loading) {
+        mock_testingEnable = false
         _syncingProjects.value = true
         _sortedTaskListIsAvailable.value = false
         _focusedProjectSyncState.value = focusedProjectSyncState

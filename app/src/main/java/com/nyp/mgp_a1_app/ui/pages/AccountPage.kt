@@ -1,8 +1,10 @@
 package com.nyp.mgp_a1_app.ui.pages
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.EaseInOutCubic
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -39,6 +41,7 @@ import com.nyp.mgp_a1_app.R
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.state.ThemeMode
+import com.nyp.mgp_a1_app.ui.theme.CustomTheme
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 
 
@@ -52,14 +55,20 @@ fun AccountPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
     val sortedTaskListIsAvailable by pVM.sortedTaskListIsAvailable.collectAsState()
 
     val infiniteTransition = rememberInfiniteTransition()
-    val angle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = -360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        )
-    )
+    var loadingAnimCount = 0
+
+    @Composable
+    fun getLoadingAnimMult(): Float {
+        return infiniteTransition.animateFloat(
+            0f,
+            1f,
+            infiniteRepeatable(
+                tween(1000, easing = EaseInOutCubic),
+                RepeatMode.Reverse,
+                StartOffset(150 * loadingAnimCount++)
+            )
+        ).value
+    }
 
     Column (
         modifier
@@ -68,10 +77,10 @@ fun AccountPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
             .padding(24.dp)
     )
     {
-        AccountPageHeader(modifier, databaseVM)
+        AccountPageHeader(Modifier, databaseVM)
         HorizontalDivider()
 
-        LazyColumn(modifier
+        LazyColumn(Modifier
             .weight(1f)
             .padding(24.dp)) {
             item {
@@ -81,17 +90,17 @@ fun AccountPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier.size(5.dp))
+                Spacer(Modifier.size(5.dp))
                 if (sortedTaskListIsAvailable) {
-                    BulletedItem(modifier, "Total Tasks: ${sortedTaskList.count()}")
-                    Spacer(modifier.size(10.dp))
-                    BulletedItem(modifier, "Total Tasks Completed: ${sortedTaskList.count { it.task.done }}")
+                    BulletedItem("Total Tasks: ", sortedTaskList.count().toString())
+                    Spacer(Modifier.size(10.dp))
+                    BulletedItem("Total Tasks Completed: ", sortedTaskList.count { it.task.done }.toString())
                 } else {
-                    LoadingBullet(modifier, angle)
-                    Spacer(modifier.size(10.dp))
-                    LoadingBullet(modifier, angle)
+                    LoadingBullet("Total Tasks: ", getLoadingAnimMult())
+                    Spacer(Modifier.size(10.dp))
+                    LoadingBullet("Total Tasks Completed: ", getLoadingAnimMult())
                 }
-                HorizontalDivider(modifier.padding(top = 10.dp, bottom = 10.dp))
+                HorizontalDivider(Modifier.padding(top = 10.dp, bottom = 10.dp))
             }
 
             item {
@@ -101,28 +110,28 @@ fun AccountPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier.size(7.dp))
+                Spacer(Modifier.size(7.dp))
                 if (syncingProjects) {
-                    LoadingBullet(modifier, angle)
-                    Spacer(modifier.size(10.dp))
-                    LoadingBullet(modifier, angle)
-                    Spacer(modifier.size(10.dp))
-                    LoadingBullet(modifier, angle)
+                    LoadingBullet("Total Projects: ", getLoadingAnimMult())
+                    Spacer(Modifier.size(10.dp))
+                    LoadingBullet("Total Projects Completed: ", getLoadingAnimMult())
+                    Spacer(Modifier.size(10.dp))
+                    LoadingBullet("Total Projects Pinned: ", getLoadingAnimMult())
                 }
                 else  {
-                    BulletedItem(modifier, "Total Projects: ${projectList.count()}")
-                    Spacer(modifier.size(10.dp))
-                    BulletedItem(modifier, "Total Projects Completed: ${projectList.count { it.done }}")
-                    Spacer(modifier.size(10.dp))
-                    BulletedItem(modifier, "Total Projects Pinned: ${projectList.count { it.pinned }}")
+                    BulletedItem("Total Projects: ", projectList.count().toString())
+                    Spacer(Modifier.size(10.dp))
+                    BulletedItem("Total Projects Completed: ", projectList.count { it.done }.toString())
+                    Spacer(Modifier.size(10.dp))
+                    BulletedItem("Total Projects Pinned: ", projectList.count { it.pinned }.toString())
                 }
-                HorizontalDivider(modifier.padding(top = 10.dp, bottom = 10.dp))
+                HorizontalDivider(Modifier.padding(top = 10.dp, bottom = 10.dp))
             }
         }
 
         ElevatedButton(
             onClick = {
-                // Needs to be wired to work
+                databaseVM.accountVM.logout()
             },
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.elevatedButtonColors(
@@ -143,7 +152,7 @@ fun AccountPageHeader(modifier: Modifier = Modifier, databaseVM: DatabaseViewMod
     val selectedMode = databaseVM.settingsVM.themeMode.collectAsStateWithLifecycle().value
     Row(modifier.fillMaxWidth()) {
         Column(
-            modifier
+            Modifier
                 .fillMaxWidth()
                 .padding(20.dp)
                 .weight(2f),
@@ -163,7 +172,7 @@ fun AccountPageHeader(modifier: Modifier = Modifier, databaseVM: DatabaseViewMod
             )
         }
 
-        Spacer(modifier.weight(0.1f))
+        Spacer(Modifier.weight(0.1f))
 
         SecondaryTabRow(
             selectedTabIndex = selectedMode.ordinal,
@@ -216,37 +225,28 @@ fun AccountPageHeader(modifier: Modifier = Modifier, databaseVM: DatabaseViewMod
 }
 
 @Composable
-fun BulletedItem(modifier: Modifier = Modifier, text: String = "") {
+fun BulletedItem(text: String, value: String, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth()) {
-        Text("•", modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSecondary)
+        Text("•", Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSecondary)
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSecondary)
+        Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSecondary)
     }
 }
 
 @Composable
-fun LoadingBullet(modifier: Modifier = Modifier, angle: Float) {
+fun LoadingBullet(text: String, animMult: Float, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth()) {
-        Text("•", modifier.padding(top = 15.dp, end = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSecondary)
+        Text("•", Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSecondary)
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSecondary)
         Box(
-            modifier
-                .fillMaxWidth()
-                .heightIn(min = 40.dp)
-                .clip(
-                    RoundedCornerShape(15.dp)
-                )
-                .background(
-                    MaterialTheme.colorScheme.surface
-                )
+            Modifier
+                .fillMaxWidth(1f - 0.85f * animMult)
+                .height(18.dp)
+                .clip(RoundedCornerShape(5.dp))
+                .background(CustomTheme.colorScheme.loading)
                 .padding(10.dp),
             contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_loading),
-                "loading",
-                modifier.rotate(angle),
-                tint = MaterialTheme.colorScheme.onPrimary
-            )
-        }
+        ) {}
     }
 }
 

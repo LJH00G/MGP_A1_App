@@ -11,8 +11,8 @@ object ProjectAPI {
         "id": 1,
         "name": "First Project!!!",
         "description": "My first project :D",
-        "versionID": 2,
-        "done": false,
+        "versionID": 3,
+        "done": true,
         "lastEditDate": "2026-11-30T10:30:00",
         "pinned": false,
         "tagLabels": [
@@ -229,7 +229,7 @@ object ProjectAPI {
 }*/
     private const val ENDPOINT_PROJECT_VID_1 = "https://ajpvia.mockapi.dog"
     /*{
-        "versionID": 2
+        "versionID": 3
     }*/
     private const val ENDPOINT_PROJECT_VID_2 = "https://ajpvib.mockapi.dog"
     /*{

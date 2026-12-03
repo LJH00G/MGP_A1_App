@@ -60,17 +60,23 @@ private val LightColorScheme = lightColorScheme(
 
 data class CustomColorScheme (
     val loading: Color,
-    val onLoading: Color
-)
-
-val lightCustomColorScheme = CustomColorScheme(
-    loading = Color(0x0D00BBFF),
-    onLoading = Color(0x80003E86)
+    val onLoading: Color,
+    val checked: Color,
+    val pinned: Color
 )
 
 val darkCustomColorScheme = CustomColorScheme(
-    loading = Color(0x0D84DEFF),
-    onLoading = Color(0x807BC6FF)
+    loading = Color(0x0D6BC8FF),
+    onLoading = Color(0x8074C1FF),
+    checked = Color(0xFF92FFB5),
+    pinned = Color(0xFFFFEE9C)
+)
+
+val lightCustomColorScheme = CustomColorScheme(
+    loading = Color(0x1400BEFF),
+    onLoading = Color(0x800079FF),
+    checked = Color(0xFF2CC969),
+    pinned = Color(0xFFC9C12C)
 )
 
 data object CustomTheme {

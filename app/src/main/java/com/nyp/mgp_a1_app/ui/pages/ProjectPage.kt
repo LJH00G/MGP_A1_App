@@ -4,16 +4,25 @@ import androidx.compose.animation.core.EaseInOutCubic
 import androidx.compose.animation.core.InfiniteRepeatableSpec
 import androidx.compose.animation.core.InfiniteTransition
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.StartOffsetType
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,35 +31,43 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.nyp.mgp_a1_app.R
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
 import com.nyp.mgp_a1_app.runtime_data.Project
 import com.nyp.mgp_a1_app.runtime_data.RevertibleState
@@ -60,7 +77,7 @@ import com.nyp.mgp_a1_app.ui.theme.CustomTheme
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 import com.nyp.mgp_a1_app.utility.windowHeight
 
-internal val loadingList = List<Int>(6) { it }
+internal val loadingList = List(6) { it }
 
 internal data class ProjectLoadingAnimValues (
     val mult1: Float,
@@ -106,54 +123,71 @@ fun ProjectPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
 }
 
 @Composable
-internal fun ShowAllProjects(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
-{
+internal fun ShowAllProjects(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier) {
     val pVM = databaseVM.projectVM
     val projectList by pVM.projectList.collectAsState()
     val syncingProjects by pVM.syncingProjects.collectAsState()
-    val sortedTaskList by pVM.sortedTaskList.collectAsState()
-    val sortedTaskListIsAvailable by pVM.sortedTaskListIsAvailable.collectAsState()
-    val projectInFocus by pVM.projectInFocus.collectAsState()
-    val focusedProjectSyncState by pVM.focusedProjectSyncState.collectAsState()
     val density = LocalDensity.current
+    pVM.stateObserver.intValue
 
     val infTrans = rememberInfiniteTransition()
 
     var containerHeight by remember { mutableStateOf(0.dp) }
 
-    // test auto check update every 5s v
-    val uVM = databaseVM.utilityVM
-    var testDelayInvokeID by remember { mutableIntStateOf(0) }
-    if (!syncingProjects) {
-        if (!uVM.isCallbackDelayed(testDelayInvokeID)) {
-            if (projectList.isNotEmpty())
-                projectList.forEach {
-                    it.versionID++; // modify version id so that it take longer to sync
-                }
-            testDelayInvokeID = uVM.delayCallback(5000) {
-                pVM.trySyncAllProjects()
+
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+        ) {
+            Box(
+                Modifier
+                    .size(2.dp, 40.dp)
+                    .background(MaterialTheme.colorScheme.onSecondary)
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                "Projects",
+                color = MaterialTheme.colorScheme.onPrimary,
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.weight(1f))
+            Button(
+                {},
+                Modifier.size(40.dp),
+                contentPadding = PaddingValues()
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_plus),
+                    "edit"
+                )
             }
         }
-    }
-    // test ^
-    Box(
-        modifier
-            .fillMaxHeight()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(24.dp)
-            .onSizeChanged { sizePx ->
-                containerHeight = with(density) {
-                    sizePx.height.toDp()
-                }
-            }
-    ) {
+
+
         Column(
-            Modifier.verticalScroll(rememberScrollState())
+            Modifier
+                .fillMaxHeight(1f)
+                .onSizeChanged { sizePx ->
+                    containerHeight = with(density) {
+                        sizePx.height.toDp()
+                    }
+                }
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp, 0.dp, 24.dp, 24.dp)
         ) {
             Section(
-                "All Projects",
+                databaseVM,
+                "On Going",
                 syncingProjects,
-                projectList,
+                if (syncingProjects) listOf() else projectList.filter { !it.done },
                 { it.id.toInt() },
                 Modifier.fillMaxWidth(),
                 containerHeight,
@@ -161,9 +195,10 @@ internal fun ShowAllProjects(databaseVM: DatabaseViewModel, modifier: Modifier =
                 density
             )
             Section(
+                databaseVM,
                 "Completed",
                 syncingProjects,
-                projectList,
+                if (syncingProjects) listOf() else projectList.filter { it.done },
                 { it.id.toInt() },
                 Modifier.fillMaxWidth(),
                 containerHeight,
@@ -176,6 +211,7 @@ internal fun ShowAllProjects(databaseVM: DatabaseViewModel, modifier: Modifier =
 
 @Composable
 internal fun Section(
+    databaseVM: DatabaseViewModel,
     header: String,
     showLoading: Boolean,
     list: List<Project>,
@@ -191,34 +227,33 @@ internal fun Section(
         Text(
             header,
             Modifier.padding(10.dp),
-            color = MaterialTheme.colorScheme.onPrimary,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold
+            color = MaterialTheme.colorScheme.onSecondary,
+            style = MaterialTheme.typography.titleLarge
         )
 
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(2.dp)
-                .background(MaterialTheme.colorScheme.onSecondary)
+                .background(MaterialTheme.colorScheme.onTertiary)
         )
 
         Box(
             Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 24.dp)
                 .onGloballyPositioned { coord ->
                     listOffset = with(density) {
                         coord.positionInParent().y.toDp()
                     }
                 }
-                .heightIn(max = maxHeight - listOffset)
+                .heightIn(max = maxHeight - listOffset - 20.dp)
                 .padding(10.dp)
         ) {
             LazyColumn {
                 if (showLoading)
                     items(loadingList, { it }) { i ->
                         LoadingProjectRowTile(
-                            modifier,
                             ProjectLoadingAnimValues.create(
                                 infiniteTransition,
                                 infiniteRepeatable(
@@ -236,7 +271,15 @@ internal fun Section(
                     }
                 else
                     items(list, key) { project ->
-                        ProjectRowTile(modifier, project)
+                        ProjectRowTile(
+                            databaseVM.projectVM.stateObserver,
+                            project,
+                            onClick = {
+                                databaseVM.utilityVM.sendSnackbarMessage("done? | ${project.done}", withDismissAction = true)
+                                databaseVM.utilityVM.sendSnackbarMessage("pinned? | ${project.pinned}", withDismissAction = true)
+                            },
+                            density = density
+                        )
                     }
             }
         }
@@ -244,12 +287,12 @@ internal fun Section(
 }
 
 @Composable
-internal fun LoadingProjectRowTile(modifier: Modifier = Modifier, animValues: ProjectLoadingAnimValues) {
+internal fun LoadingProjectRowTile(animValues: ProjectLoadingAnimValues, modifier: Modifier = Modifier) {
     Column(
         modifier
             .defaultMinSize(minHeight = 80.dp)
             .fillMaxWidth()
-            .height((120f * (1f - 0.1f * animValues.mult2)).dp)
+            .height((130f * (1f - 0.1f * animValues.mult2)).dp)
             .padding(5.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(CustomTheme.colorScheme.loading)
@@ -275,26 +318,119 @@ internal fun LoadingProjectRowTile(modifier: Modifier = Modifier, animValues: Pr
 }
 
 @Composable
-internal fun ProjectRowTile(modifier: Modifier = Modifier, project: Project) {
-    Column(
+internal fun ProjectRowTile(observer: MutableIntState, project: Project, onClick: () -> Unit, modifier: Modifier = Modifier, density: Density = LocalDensity.current) {
+
+    project.stateObserver.intValue
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val targetAnimScale =
+        if (isPressed)
+            0.95f
+        else if (isHovered)
+            1.025f
+        else if (isFocused)
+            1.0125f
+        else
+            1f
+
+    val animScale by animateFloatAsState(
+        targetAnimScale,
+        spring(
+            Spring.DampingRatioNoBouncy,
+            Spring.StiffnessHigh
+        )
+    )
+    FloatingActionButton (
+        onClick,
         modifier
             .fillMaxWidth()
-            .padding(5.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(15.dp)
+            .scale(animScale)
+            .padding(5.dp, 10.dp),
+        RoundedCornerShape(20.dp),
+        MaterialTheme.colorScheme.surface,
+        MaterialTheme.colorScheme.onSurface,
+        FloatingActionButtonDefaults.elevation(
+            8.dp,
+            1.dp,
+            12.dp,
+            16.dp
+        ),
+        interactionSource
     ) {
-        Text(
-            project.name,
-            color = MaterialTheme.colorScheme.onSecondary,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            project.description,
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.bodyMedium
-        )
+        var contentWidth by remember { mutableStateOf(0.dp) }
+
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(15.dp)
+                .onSizeChanged { sizePx ->
+                    contentWidth = with(density) {
+                        sizePx.width.toDp()
+                    }
+                }
+        ) {
+            Row() {
+                Text(
+                    project.name,
+                    Modifier.widthIn(max = contentWidth - 60.dp),
+                    color = MaterialTheme.colorScheme.onTertiary,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 2
+                )
+                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(10.dp))
+                Button(
+                    {
+                        project.done = !project.done
+                        observer.intValue++
+                    },
+                    Modifier.size(20.dp),
+                    colors = ButtonColors(
+                        Color.Transparent,
+                        if (project.done) CustomTheme.colorScheme.checked else MaterialTheme.colorScheme.tertiary,
+                        Color.Transparent,
+                        Color.Transparent
+                    ),
+                    contentPadding = PaddingValues()
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_check),
+                        "ping"
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Button(
+                    {
+                        project.pinned = !project.pinned
+                        project.recompose()
+                    },
+                    Modifier.size(20.dp),
+                    colors = ButtonColors(
+                        Color.Transparent,
+                        if (project.pinned) CustomTheme.colorScheme.pinned else MaterialTheme.colorScheme.tertiary,
+                        Color.Transparent,
+                        Color.Transparent
+                    ),
+                    contentPadding = PaddingValues()
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_pin),
+                        "done"
+                    )
+                }
+            }
+            Text(
+                project.description,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyMedium,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 4
+            )
+        }
     }
 }
 
@@ -319,5 +455,25 @@ internal fun ProjectPagePreview_loading_dark() {
         databaseViewModel.accountVM.mock_loginCustom(AccountState.LoggedIn)
         databaseViewModel.projectVM.mock_DisableAll()
         ProjectPage(databaseVM = databaseViewModel)
+    }
+}
+
+@Preview
+@Composable
+internal fun ProjectRowTilePreview() {
+    ScaffoldingTheme(false, darkTheme = previewDarkTheme) {
+        val databaseViewModel = DatabaseViewModel()
+        val projectfromVM = databaseViewModel.projectVM.projectList.collectAsState().value[0]
+        val project = Project(7654u, "project testt wertyuuytre ghdfdw grefdw w df fdsefdgfd", "desc smt smt idk \nwhass is it working??? \n\nidk bro :sob:", done = true, pinned = true)
+        ProjectRowTile(databaseViewModel.projectVM.stateObserver, project, {})
+    }
+}
+
+@Preview
+@Composable
+internal fun LoadingProjectRowTilePreview() {
+    ScaffoldingTheme(false, darkTheme = previewDarkTheme) {
+        val databaseViewModel = DatabaseViewModel()
+        LoadingProjectRowTile(ProjectLoadingAnimValues(0f, 0f))
     }
 }

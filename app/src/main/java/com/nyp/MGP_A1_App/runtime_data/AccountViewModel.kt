@@ -10,14 +10,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class AccountViewModel : ViewModel() {
+class AccountViewModel(
+    private var dbVM: DatabaseViewModel
+) : ViewModel() {
     private val _state = MutableStateFlow<AccountState>(AccountState.LoggedOut)
     val state = _state.asStateFlow()
 
     var account = Account()
         private set
 
-    fun login(username: String, password: String, projectVM: ProjectViewModel) {
+    fun login(username: String, password: String) {
 
         if (_state == AccountState.Loading)
             return

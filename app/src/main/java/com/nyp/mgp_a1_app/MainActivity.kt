@@ -11,21 +11,20 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemColors
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,7 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
+import com.nyp.mgp_a1_app.runtime_data.Debug
 import com.nyp.mgp_a1_app.runtime_data.RevertibleState
 import com.nyp.mgp_a1_app.runtime_data.RevertType
 import com.nyp.mgp_a1_app.ui.pages.LoginPage
@@ -43,11 +44,9 @@ import com.nyp.mgp_a1_app.ui.pages.CalendarPage
 import com.nyp.mgp_a1_app.ui.pages.ProjectPage
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.state.Tab
-import com.nyp.mgp_a1_app.ui.floating_overlay.CustomSnackbar
 import com.nyp.mgp_a1_app.ui.floating_overlay.DebugUI
 import com.nyp.mgp_a1_app.ui.floating_overlay.ExitAppDialog
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val dbVM: DatabaseViewModel by viewModels()
@@ -59,10 +58,9 @@ class MainActivity : ComponentActivity() {
 
         // Aizzul's note: I put this here so that it only runs once every app launch
         if (savedInstanceState == null) {
-            // test code: this should be removed in actual release build v
-            dbVM.accountVM.mock_loginCustom(AccountState.LoggedIn)
-            dbVM.directoryVM.states.mainTab.value = Tab.PROJECTS
-            // test code: this should be removed in actual release build ^
+            if (Debug.ENABLED) {
+                dbVM.accountVM.mock_loginCustom(AccountState.LoggedIn)
+            }
             println("app started")
         }
 
@@ -102,9 +100,9 @@ fun MainScaffold(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier) {
     var selectedTab by dVM.states.mainTab
 
     val uVM = databaseVM.utilityVM
-
-    BackHandler(enabled = dVM.revertType != RevertType.DEFAULT) {
-        when (dVM.revertType) {
+    val revertType = dVM.revertType
+    BackHandler(enabled = revertType != RevertType.DEFAULT) {
+        when (revertType) {
             RevertType.REVERT -> dVM.revert()
             RevertType.EXIT -> showExit = true
             RevertType.DEFAULT -> {}
@@ -152,7 +150,17 @@ fun MainScaffold(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier) {
         },
         snackbarHost = {
             SnackbarHost(uVM.snackbarHostState) { data ->
-                CustomSnackbar(data, databaseVM)
+                Snackbar(
+                    data,
+                    Modifier,
+                    true,
+                    RoundedCornerShape(10.dp),
+                    MaterialTheme.colorScheme.tertiary,
+                    MaterialTheme.colorScheme.onTertiary,
+                    MaterialTheme.colorScheme.secondary,
+                    MaterialTheme.colorScheme.onSecondary,
+                    MaterialTheme.colorScheme.onSurface
+                )
             }
         }
     ) { padding ->
@@ -178,7 +186,8 @@ fun MainScaffold(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier) {
     }
 
     // debug floating ui
-    DebugUI(databaseVM)
+    if (Debug.ENABLED)
+        DebugUI(databaseVM)
 }
 
 @Preview
