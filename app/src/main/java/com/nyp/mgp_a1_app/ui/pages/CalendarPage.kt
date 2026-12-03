@@ -1,7 +1,15 @@
 package com.nyp.mgp_a1_app.ui.pages
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,16 +59,20 @@ import java.time.format.DateTimeFormatter
 import com.nyp.mgp_a1_app.R
 import androidx.compose.material3.Icon
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import com.nyp.mgp_a1_app.runtime_data.ProjectViewModel
 import com.nyp.mgp_a1_app.runtime_data.RevertibleState
 import com.nyp.mgp_a1_app.runtime_data.TaskRelation
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.state.TimeFilter
+import com.nyp.mgp_a1_app.ui.theme.CustomTheme
 import java.time.DayOfWeek
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -68,14 +80,11 @@ import java.time.temporal.IsoFields
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
-
-
 fun getStartOfWeek(date: LocalDate): LocalDate = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
 @Composable
 fun CalendarPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 {
-
     val dVM = databaseVM.directoryVM
     var view by dVM.states.calendarView
     var date by dVM.states.calendarDate
@@ -87,6 +96,16 @@ fun CalendarPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 
     databaseVM.directoryVM.trySetDefaultDirectoryState(RevertibleState(view) { state -> view = state } )
 
+    val infiniteTransition = rememberInfiniteTransition()
+    val angle by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = -360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        )
+    )
+
     Column(modifier
         .fillMaxSize()
         .background(MaterialTheme.colorScheme.background)
@@ -94,14 +113,37 @@ fun CalendarPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
     {
         Text("Project Calendar", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
         HorizontalDivider(modifier.fillMaxWidth().height(10.dp), thickness = 2.dp, color = MaterialTheme.colorScheme.onSurface)
-        SecondaryTabRow(selectedTabIndex = view.ordinal, modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))) {
+        SecondaryTabRow(selectedTabIndex = view.ordinal,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .border(
+                    border = BorderStroke(
+                        2.dp,
+                        MaterialTheme.colorScheme.secondary),
+                    shape = RoundedCornerShape(20.dp)),
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            indicator = {},
+            divider = {}) {
             TimeFilter.entries.forEach {
-                    viewFilter -> Tab(
-                selected = view == viewFilter,
-                onClick = { changeView(viewFilter) },
-                text = { Text(viewFilter.label) }
+                viewFilter ->
+                val background by animateColorAsState(
+                    targetValue = if (view == viewFilter) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    animationSpec = tween(50),
+                    label = "tabBackground"
+                )
+
+                val labelColor by animateColorAsState(
+                    targetValue = if (view == viewFilter) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    animationSpec = tween(50),
+                    label = "tabLabel"
+                )
+
+                Tab(
+                    selected = view == viewFilter,
+                    onClick = { changeView(viewFilter) },
+                    modifier.clip(RoundedCornerShape(20.dp)).background(background),
+                    text = { Text(viewFilter.label, color = labelColor) }
             )
             }
         }
@@ -110,148 +152,244 @@ fun CalendarPage(modifier: Modifier = Modifier, databaseVM: DatabaseViewModel)
 
         when (view) {
             TimeFilter.DAY -> {
-                DayView(emptyList(), date, onDateChange = { date = it } )
+                DayView(databaseVM.projectVM, date, onDateChange = { date = it }, angle )
             }
 
             TimeFilter.WEEK -> {
-                WeekView(emptyList())
+                WeekView(databaseVM.projectVM, angle)
             }
 
             TimeFilter.MONTH -> {
-                MonthView(emptyList(), onDateClick = {
+                MonthView(databaseVM.projectVM, onDateClick = {
                     changeView(TimeFilter.DAY)
                     date = it
-                })
+                }, angle)
             }
         }
     }
 }
 
 @Composable
-fun DayView(tasks: List<TaskRelation>, selectedDate: LocalDate, onDateChange: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
-    val tasksByHour = rememberSaveable(tasks, selectedDate) { tasks.filter { it.task.endDate == selectedDate } .groupBy { it.task.endDate.hour } }
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = LocalDateTime.now().hour)
-    val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
+fun DayView(projectVM: ProjectViewModel, selectedDate: LocalDate, onDateChange: (LocalDate) -> Unit, loadingAngle: Float, modifier: Modifier = Modifier) {
 
-    Column(modifier.fillMaxSize()) {
-        Row(modifier.fillMaxWidth().height(80.dp).padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center) {
+    val sortedTaskList by projectVM.sortedTaskList.collectAsState()
+    val sortedTaskListIsAvailable by projectVM.sortedTaskListIsAvailable.collectAsState()
 
-            Button({onDateChange(selectedDate.minusDays(1))},
-                modifier
-                .size(50.dp),
-                contentPadding = PaddingValues(0.dp),
-                colors = arrowButtonColors) {
-                Icon(painter = painterResource(R.drawable.ic_arrow), contentDescription = "", modifier.size(40.dp).rotate(180f), tint = MaterialTheme.colorScheme.onPrimary)
+    if (sortedTaskListIsAvailable) {
+        val tasksByHour = rememberSaveable(sortedTaskList, selectedDate) { sortedTaskList.filter { it.task.endDate == selectedDate } .groupBy { it.task.endDate.hour } }
+        val listState = rememberLazyListState(initialFirstVisibleItemIndex = LocalDateTime.now().hour)
+        val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
+
+        Column(modifier.fillMaxSize()) {
+            Row(modifier.fillMaxWidth().height(80.dp).padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center) {
+
+                Button({onDateChange(selectedDate.minusDays(1))},
+                    modifier
+                        .size(50.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    colors = arrowButtonColors) {
+                    Icon(painter = painterResource(R.drawable.ic_arrow), contentDescription = "", modifier.size(40.dp).rotate(180f), tint = MaterialTheme.colorScheme.onPrimary)
+                }
+
+                Spacer(modifier.width(20.dp))
+                Text("$selectedDate", style = MaterialTheme.typography.titleLarge)
+                Spacer(modifier.width(20.dp))
+
+                Button({onDateChange(selectedDate.plusDays(1))},
+                    modifier
+                        .size(50.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    colors = arrowButtonColors) {
+                    Icon(painter = painterResource(R.drawable.ic_arrow), contentDescription = "", modifier.size(40.dp), tint = MaterialTheme.colorScheme.onPrimary)
+                }
             }
 
-            Spacer(modifier.width(20.dp))
-            Text("$selectedDate", style = MaterialTheme.typography.titleLarge)
-            Spacer(modifier.width(20.dp))
-
-            Button({onDateChange(selectedDate.plusDays(1))},
-                modifier
-                    .size(50.dp),
-                contentPadding = PaddingValues(0.dp),
-                colors = arrowButtonColors) {
-                Icon(painter = painterResource(R.drawable.ic_arrow), contentDescription = "", modifier.size(40.dp), tint = MaterialTheme.colorScheme.onPrimary)
+            LazyColumn(modifier.fillMaxSize(), state = listState) {
+                items (24, key = { it }) {
+                        hour -> HourRow(hour = hour, tasks = tasksByHour[hour].orEmpty())
+                    HorizontalDivider()
+                }
             }
-        }
-
-        LazyColumn(modifier.fillMaxSize(), state = listState) {
-            items (24, key = { it }) {
-                    hour -> HourRow(hour = hour, tasks = tasksByHour[hour].orEmpty())
-                            HorizontalDivider()
-            }
-        }
-    }
-}
-
-@Composable
-fun WeekView(tasks: List<TaskRelation>, modifier: Modifier = Modifier) {
-    val dateFormatter = DateTimeFormatter.ofPattern("d MMM yyyy")
-    val today = remember { LocalDate.now() }
-
-    val minWeekStart = remember(today) { getStartOfWeek(LocalDate.of(today.year - 1,1,1)) }
-    val maxWeekStart = remember(today) { getStartOfWeek(LocalDate.of(today.year + 1, 1, 1)) }
-
-    var weekStartEpoch by rememberSaveable { mutableLongStateOf(getStartOfWeek(today).toEpochDay()) }
-    val weekStart = LocalDate.ofEpochDay(weekStartEpoch)
-    val weekEnd = weekStart.plusDays(6)
-    val weekNumber = weekStart.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)
-
-    fun shiftWeek(delta: Long)  {
-        val next = weekStart.plusWeeks(delta)
-        weekStartEpoch = when {
-            next < minWeekStart -> minWeekStart.toEpochDay()
-            next > maxWeekStart -> maxWeekStart.toEpochDay()
-            else -> next.toEpochDay()
         }
     }
-
-    val tasksByDay = remember(tasks, weekStartEpoch) { tasks.filter { it.task.endDate.toLocalDate() in weekStart..weekEnd } .groupBy { it.task.endDate.dayOfWeek } }
-    val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = today.dayOfWeek.value)
-
-    Column(modifier.fillMaxSize()) {
-        Row(modifier.fillMaxWidth().height(80.dp).padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center) {
-
-            Button({ shiftWeek(-1) },
+    else {
+        repeat(15) {
+            Box(
                 modifier
-                    .size(50.dp),
-                contentPadding = PaddingValues(0.dp),
-                colors = arrowButtonColors) {
-                Icon(painter = painterResource(R.drawable.ic_arrow), contentDescription = "", modifier.size(40.dp).rotate(180f), tint = MaterialTheme.colorScheme.onPrimary)
-            }
-
-            Spacer(modifier.width(20.dp))
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Week $weekNumber", style = MaterialTheme.typography.titleLarge)
-                Text(
-                    "${weekStart.format(dateFormatter)} - ${weekEnd.format(dateFormatter)}",
-                    style = MaterialTheme.typography.bodyMedium
+                    .fillMaxWidth()
+                    .heightIn(min = 40.dp)
+                    .clip(
+                        RoundedCornerShape(15.dp)
+                    )
+                    .background(
+                        CustomTheme.colorScheme.loading
+                    )
+                    .padding(10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_loading),
+                    "loading",
+                    modifier.rotate(loadingAngle),
+                    tint = CustomTheme.colorScheme.onLoading
                 )
             }
-            Spacer(modifier.width(20.dp))
 
-            Button({ shiftWeek(1) },
-                modifier
-                    .size(50.dp),
-                contentPadding = PaddingValues(0.dp),
-                colors = arrowButtonColors) {
-                Icon(painter = painterResource(R.drawable.ic_arrow), contentDescription = "", modifier.size(40.dp), tint = MaterialTheme.colorScheme.onPrimary)
-            }
-        }
-
-        LazyRow(modifier.fillMaxSize(), state = listState) {
-            items (7, key = { it }) {
-                day -> DayColumn(day = day, tasks = tasksByDay[DayOfWeek.of(day + 1)].orEmpty())
-                        VerticalDivider()
-            }
+            Spacer(modifier.size(10.dp))
         }
     }
 }
 
 @Composable
-fun MonthView(tasks: List<TaskRelation>, onDateClick: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
-    val today = LocalDate.now()
-    val taskCounts = remember(tasks) { tasks.groupingBy { it.task.endDate.toLocalDate() }.eachCount() }
-    val previousMonths = (1..12).map { YearMonth.of(today.year - 1, it) }
-    val currentMonths = (1..12).map { YearMonth.of(today.year, it) }
-    val nextMonths = (1..12).map { YearMonth.of(today.year + 1, it) }
-    val months = remember { previousMonths + currentMonths + nextMonths }
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = today.monthValue + 11)
+fun WeekView(projectVM: ProjectViewModel, loadingAngle: Float, modifier: Modifier = Modifier) {
 
-    LazyColumn(modifier.
+    val sortedTaskList by projectVM.sortedTaskList.collectAsState()
+    val sortedTaskListIsAvailable by projectVM.sortedTaskListIsAvailable.collectAsState()
+
+    if (sortedTaskListIsAvailable) {
+        val dateFormatter = DateTimeFormatter.ofPattern("d MMM yyyy")
+        val today = remember { LocalDate.now() }
+
+        val minWeekStart = remember(today) { getStartOfWeek(LocalDate.of(today.year - 1,1,1)) }
+        val maxWeekStart = remember(today) { getStartOfWeek(LocalDate.of(today.year + 1, 1, 1)) }
+
+        var weekStartEpoch by rememberSaveable { mutableLongStateOf(getStartOfWeek(today).toEpochDay()) }
+        val weekStart = LocalDate.ofEpochDay(weekStartEpoch)
+        val weekEnd = weekStart.plusDays(6)
+        val weekNumber = weekStart.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)
+
+        fun shiftWeek(delta: Long)  {
+            val next = weekStart.plusWeeks(delta)
+            weekStartEpoch = when {
+                next < minWeekStart -> minWeekStart.toEpochDay()
+                next > maxWeekStart -> maxWeekStart.toEpochDay()
+                else -> next.toEpochDay()
+            }
+        }
+
+        val tasksByDay = remember(sortedTaskList, weekStartEpoch) { sortedTaskList.filter { it.task.endDate.toLocalDate() in weekStart..weekEnd } .groupBy { it.task.endDate.dayOfWeek } }
+        val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
+        val listState = rememberLazyListState(initialFirstVisibleItemIndex = today.dayOfWeek.value)
+
+        Column(modifier.fillMaxSize()) {
+            Row(modifier.fillMaxWidth().height(80.dp).padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center) {
+
+                Button({ shiftWeek(-1) },
+                    modifier
+                        .size(50.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    colors = arrowButtonColors) {
+                    Icon(painter = painterResource(R.drawable.ic_arrow), contentDescription = "", modifier.size(40.dp).rotate(180f), tint = MaterialTheme.colorScheme.onPrimary)
+                }
+
+                Spacer(modifier.width(20.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Week $weekNumber", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "${weekStart.format(dateFormatter)} - ${weekEnd.format(dateFormatter)}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                Spacer(modifier.width(20.dp))
+
+                Button({ shiftWeek(1) },
+                    modifier
+                        .size(50.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    colors = arrowButtonColors) {
+                    Icon(painter = painterResource(R.drawable.ic_arrow), contentDescription = "", modifier.size(40.dp), tint = MaterialTheme.colorScheme.onPrimary)
+                }
+            }
+
+            LazyRow(modifier.fillMaxSize(), state = listState) {
+                items (7, key = { it }) {
+                        day -> DayColumn(day = day, tasks = tasksByDay[DayOfWeek.of(day + 1)].orEmpty())
+                    VerticalDivider()
+                }
+            }
+        }
+    }
+    else {
+        repeat(15) {
+            Box(
+                modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 40.dp)
+                    .clip(
+                        RoundedCornerShape(15.dp)
+                    )
+                    .background(
+                        CustomTheme.colorScheme.loading
+                    )
+                    .padding(10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_loading),
+                    "loading",
+                    modifier.rotate(loadingAngle),
+                    tint = CustomTheme.colorScheme.onLoading
+                )
+            }
+
+            Spacer(modifier.size(10.dp))
+        }
+    }
+}
+
+@Composable
+fun MonthView(projectVM: ProjectViewModel, onDateClick: (LocalDate) -> Unit, loadingAngle: Float, modifier: Modifier = Modifier) {
+
+    val sortedTaskList by projectVM.sortedTaskList.collectAsState()
+    val sortedTaskListIsAvailable by projectVM.sortedTaskListIsAvailable.collectAsState()
+
+    if (sortedTaskListIsAvailable) {
+        val today = LocalDate.now()
+        val taskCounts = remember(sortedTaskList) { sortedTaskList.groupingBy { it.task.endDate.toLocalDate() }.eachCount() }
+        val previousMonths = (1..12).map { YearMonth.of(today.year - 1, it) }
+        val currentMonths = (1..12).map { YearMonth.of(today.year, it) }
+        val nextMonths = (1..12).map { YearMonth.of(today.year + 1, it) }
+        val months = remember { previousMonths + currentMonths + nextMonths }
+        val listState = rememberLazyListState(initialFirstVisibleItemIndex = today.monthValue + 11)
+
+        LazyColumn(modifier.
         fillMaxSize(),
-        state = listState,
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        items(months, key = { it.toString() } ) {
-            month -> MonthSection(month = month, taskCounts = taskCounts, today = today, onDateClick = onDateClick)
+            state = listState,
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            items(months, key = { it.toString() } ) {
+                    month -> MonthSection(month = month, taskCounts = taskCounts, today = today, onDateClick = onDateClick)
+            }
+        }
+    }
+    else {
+        repeat(15) {
+            Box(
+                modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 40.dp)
+                    .clip(
+                        RoundedCornerShape(15.dp)
+                    )
+                    .background(
+                        CustomTheme.colorScheme.loading
+                    )
+                    .padding(10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_loading),
+                    "loading",
+                    modifier.rotate(loadingAngle),
+                    tint = CustomTheme.colorScheme.onLoading
+                )
+            }
+
+            Spacer(modifier.size(10.dp))
         }
     }
 }
@@ -310,13 +448,15 @@ fun DayColumn(day: Int, tasks: List<TaskRelation>, modifier: Modifier = Modifier
                     Text(item.task.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.surfaceVariant)
                     Row {
                         for (tagColor in item.task.getAllTags(item.project)) {
-                            Box(modifier
-                                .padding(PaddingValues(horizontal = 5.dp))
-                                .size(5.dp)
-                                .clip(CircleShape)
-                                .background(tagColor.themedColor.color)) {}
-                        }
+                            Box(
+                                modifier
+                                    .padding(top = 18.dp, end = 5.dp)
+                                    .size(5.dp)
+                                    .clip(CircleShape)
+                                    .background(tagColor.themedColor.color)
+                            )
                     }
+                }
                 }
             }
         }
