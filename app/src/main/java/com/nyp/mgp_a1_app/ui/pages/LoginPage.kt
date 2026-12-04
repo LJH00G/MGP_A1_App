@@ -27,7 +27,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,10 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.nyp.mgp_a1_app.R
-import com.nyp.mgp_a1_app.runtime_data.AccountViewModel
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
 import com.nyp.mgp_a1_app.state.cyclePasswordState
 import com.nyp.mgp_a1_app.state.PasswordState

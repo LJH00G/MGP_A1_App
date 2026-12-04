@@ -1,5 +1,5 @@
 package com.nyp.mgp_a1_app.runtime_data
 
 object Debug {
-    const val ENABLED = true
+    const val ENABLED = false
 }
