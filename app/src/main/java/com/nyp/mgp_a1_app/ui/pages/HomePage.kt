@@ -138,7 +138,7 @@ fun TopPriorityBox(taskList: List<TaskRelation>, isTaskListAvailable: Boolean, l
             .fillMaxSize()
             .padding(10.dp))
         {
-            Text(if (isTaskListAvailable) "${taskList.count()}" else "-", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+            Text(if (isTaskListAvailable) "${taskList.count { !it.task.done && LocalDateTime.now() < it.task.endDate } }" else "-", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
             Text("Tasks due", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
             Spacer(modifier.size(10.dp))
             Column(
@@ -151,8 +151,11 @@ fun TopPriorityBox(taskList: List<TaskRelation>, isTaskListAvailable: Boolean, l
                 Text("Top Priority", modifier.padding(top = 10.dp), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimary)
                 Spacer(modifier.size(10.dp))
                 if (isTaskListAvailable) {
+                    val dueTasks = taskList
+                        .filter { !it.task.done && LocalDateTime.now() < it.task.endDate }
+                        .sortedBy { Duration.between(LocalDateTime.now(), it.task.endDate) }
                     LazyColumn(modifier.padding(10.dp)) {
-                        items(taskList) { item ->
+                        items(dueTasks) { item ->
                             TaskTile(item.task, item.project, showDueDate = true)
                             Spacer(modifier.size(10.dp))
                         }
@@ -176,7 +179,7 @@ fun PinnedProjectBox(projectList: List<Project>, syncingProjects: Boolean, loadi
     Box(
         modifier
             .fillMaxWidth()
-            .heightIn(min = 100.dp, max = 300.dp)
+            .heightIn(min = 100.dp, max = 200.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
@@ -308,7 +311,7 @@ fun QuickAccessBox(onClickPlus: () -> Unit, selectedScope: ScopePeek, onChangeSc
                             Spacer(modifier.size(10.dp))
                             if (isTaskListAvailable) {
                                 val overdueTasks = taskList
-                                    .filter { LocalDateTime.now() > it.task.endDate }
+                                    .filter { LocalDateTime.now() > it.task.endDate && !it.task.done }
                                     .sortedBy { it.task.endDate }
 
                                 if (overdueTasks.isEmpty()) {
@@ -431,7 +434,7 @@ fun TaskTile(task: Task, project: Project, modifier: Modifier = Modifier, showDu
             if (showDueDate) {
                 Spacer(modifier.size(5.dp))
                 Text(
-                    text = "Due in ${Duration.between(task.startDate, task.endDate).toReadable()}",
+                    text = "Due in ${Duration.between(LocalDateTime.now(), task.endDate).toReadable()}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
