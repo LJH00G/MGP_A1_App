@@ -27,7 +27,7 @@ the apk from the Gradle Project
 **Aizzul:**
 I used it mainly to find out about certain functions that I otherwise would never have found out through just lessons alone. 
 These include Dialogs, Popups and SecondaryTabRow. Otherwise, I mostly used whatever I learnt during lessons as well as doing
-my own research online
+my own research online. Majority of GenAI was also used to generate the mock data that would be stored inside MockAPIDog
 
 **Jia Heng:**
 i used it mainly for debug testing and figure out how what functions are used for certain features and how certain things works, like multithread safty and Snackbar

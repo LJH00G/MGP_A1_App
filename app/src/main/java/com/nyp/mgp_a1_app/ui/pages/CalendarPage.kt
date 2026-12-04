@@ -335,23 +335,7 @@ fun HourRow(hour: Int, tasks: List<TaskRelation>, modifier: Modifier = Modifier)
         LazyRow(modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(horizontal = 8.dp)) {
-            items (tasks) { item ->
-                Box(modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.onSurfaceVariant)
-                    .padding(horizontal = 12.dp, vertical = 8.dp)) {
-
-                    Text(item.task.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.surfaceVariant)
-                    Row {
-                        for (tagColor in item.task.getAllTags(item.project)) {
-                            Box(modifier
-                                .padding(PaddingValues(horizontal = 5.dp))
-                                .size(5.dp)
-                                .clip(CircleShape)
-                                .background(tagColor.themedColor.color)) {}
-                        }
-                    }
-                }
+            items (tasks) { item -> TaskBox(item, modifier)
             }
         }
     }
@@ -371,24 +355,7 @@ fun DayColumn(day: Int, tasks: List<TaskRelation>, modifier: Modifier = Modifier
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(horizontal = 8.dp)) {
             items(tasks) {
-                item -> Box(
-                    modifier.clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant)
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    Text(item.task.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.surfaceVariant)
-                    Row {
-                        for (tagColor in item.task.getAllTags(item.project)) {
-                            Box(
-                                modifier
-                                    .padding(top = 18.dp, end = 5.dp)
-                                    .size(5.dp)
-                                    .clip(CircleShape)
-                                    .background(tagColor.themedColor.color)
-                            )
-                    }
-                }
-                }
+                item -> TaskBox(item, modifier)
             }
         }
     }
@@ -436,6 +403,28 @@ fun MonthSection(month: YearMonth, taskCounts: Map<LocalDate, Int>, today: Local
                 }
 
                 repeat(7 - week.size) { Spacer(modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+fun TaskBox(taskRel: TaskRelation, modifier: Modifier = Modifier) {
+    Box(
+        modifier.clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.onSurfaceVariant)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        Text(taskRel.task.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.surfaceVariant)
+        Row {
+            for (tagColor in taskRel.task.getAllTags(taskRel.project)) {
+                Box(
+                    modifier
+                        .padding(top = 18.dp, end = 5.dp)
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(tagColor.themedColor.color)
+                )
             }
         }
     }
