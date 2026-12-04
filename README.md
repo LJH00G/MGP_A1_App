@@ -23,7 +23,7 @@ the apk from the Gradle Project
 - Setup the color schemes for Light/Dark Mode and the TaskTag 
 - Created the frontend UI for the following pages: **ProjectPage.kt, LoginPage.kt**
 
-## AI Use Acknowledgement
+## GenAI Use Acknowledgement
 **Aizzul:**
 I used it mainly to find out about certain functions that I otherwise would never have found out through just lessons alone. 
 These include Dialogs, Popups and SecondaryTabRow. Otherwise, I mostly used whatever I learnt during lessons as well as doing
@@ -40,8 +40,11 @@ I've decided to split this section to multiple parts to list multiple ways to ge
 
 1. Download the Gradle Project and open it within Android Studio. Gradle should start doing its imports and syncing. Just wait a little bit.
 2. When Gradle is done, click on the hamburger menu on the top left of the Android Studio window. You should see multiple option tabs and a dropdown menu.
-3. Hover your mouse over to the Build tab. A dropdown menu should appear with one of the options being **Generate App Bundles or APKs**. Click on it
+![apkbuild-gradle-step02](screenshots/apkbuild-gradle-step02.png)
+3. Hover your mouse over to the Build tab. A dropdown menu should appear with one of the options being **Generate App Bundles or APKs**. Click on it.
+![apkbuild-gradle-step03](screenshots/apkbuild-gradle-step03.png)
 4. Android Studio should start building the Gradle project once more. Once done, a new File Explorer window should appear, and a new file named app-debug.apk there.
+![apkbuild-gradle-step04](screenshots/apkbuild-gradle-step04.png)
 
 ### Running the APK from an actual device
 
@@ -51,6 +54,7 @@ I've decided to split this section to multiple parts to list multiple ways to ge
     & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" devices
 ```
    - This assumes your Android phone has **Developer Mode ON**, **USB Debugging Enabled** and your phone allows USB Debugging from your target machine holding the APK
+![apkbuild-install-step02](screenshots/apkbuild-install-step02.png)
 
 3. Install the apk onto the Android Phone using the following line of code. When the download finishes, the app appears in the phone's drawer:
 ```
