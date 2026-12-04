@@ -118,8 +118,9 @@ fun HomePage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
         CreateProjectDialog(
             onCancel = { showProjectDialog = false },
             onCreate = { projectName, projectDescription ->
-                // Create implementation here, then remove placeholder below
-                println("Name: ${projectName}, Description: ${projectDescription}.")
+                showProjectDialog = false
+                databaseVM.projectVM.makeNewProject(projectName, projectDescription)
+                databaseVM.projectVM.tryFixAllDirty()
             }
         )
     }

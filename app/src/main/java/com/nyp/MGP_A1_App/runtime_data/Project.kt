@@ -148,7 +148,7 @@ data class Project(
     val id: UInt = 0u,
     var name: String = "",
     var description: String = "",
-    val versionID: UInt = 0u,
+    val versionID: UInt = 1u,
     var done: Boolean = false,
     var lastEditDate: LocalDateTime = LocalDateTime.now(),
     var pinned: Boolean = false,

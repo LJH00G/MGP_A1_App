@@ -20,7 +20,6 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -38,11 +37,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Text
@@ -60,7 +56,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -118,7 +113,7 @@ fun ProjectPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
 
     when (projectPageState) {
         ProjectPageState.ALL -> ShowAllProjects(databaseVM, modifier)
-        ProjectPageState.SPECIFIC -> SpecificProjectPage(databaseVM, modifier)
+        ProjectPageState.SPECIFIC -> SpecificProjectPage(databaseVM, modifier,)
     }
 }
 
@@ -232,7 +227,10 @@ internal fun ShowAllProjects(databaseVM: DatabaseViewModel, modifier: Modifier =
             {
                 showCreateProjectDialog = false
             },
-            { w, s ->
+            { name, description ->
+                showCreateProjectDialog = false
+                databaseVM.projectVM.makeNewProject(name, description)
+                databaseVM.projectVM.tryFixAllDirty()
             }
         )
     }
@@ -304,8 +302,15 @@ internal fun Section(
                             databaseVM,
                             project,
                             onClick = {
-                                databaseVM.utilityVM.sendSnackbarMessage("done? | ${project.done}", withDismissAction = true)
-                                databaseVM.utilityVM.sendSnackbarMessage("pinned? | ${project.pinned}", withDismissAction = true)
+                                val dVM = databaseVM.directoryVM
+                                var projectPageState by dVM.states.projectPageState
+                                projectPageState = ProjectPageState.SPECIFIC
+                                dVM.push(RevertibleState(projectPageState){ prev ->
+                                    projectPageState = prev
+                                })
+
+                                val pVM = databaseVM.projectVM
+                                pVM.focusProject(project.id)
                             },
                             density = density
                         )

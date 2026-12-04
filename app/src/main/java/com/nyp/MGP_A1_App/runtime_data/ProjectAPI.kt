@@ -258,6 +258,10 @@ object ProjectAPI {
 
         val endpoint = getProject_mockEndpoints(projectID)
 
+        if (endpoint == "") {
+            return@withContext GenericJSONAPI.GenericResult(null, "no such project")
+        }
+
         GenericJSONAPI.getDataFromJSON(
             endpoint,
             TIMEOUT_MS,
@@ -271,6 +275,10 @@ object ProjectAPI {
     ): GenericJSONAPI.GenericResult<UInt> = withContext(Dispatchers.IO) {
 
         val endpoint = getProjectVersionID_mockEndpoints(projectID)
+
+        if (endpoint == "") {
+            return@withContext GenericJSONAPI.GenericResult(null, "no such project")
+        }
 
         GenericJSONAPI.getDataFromJSON(
             endpoint,
