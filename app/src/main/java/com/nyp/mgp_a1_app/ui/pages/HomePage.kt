@@ -70,10 +70,10 @@ fun HomePage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
     var showProjectDialog by rememberSaveable { mutableStateOf(false) }
 
     val pVM = databaseVM.projectVM
-    val projectList by pVM.projectList.collectAsState()
+    val projectList = pVM.getProjects()
     val syncingProjects by pVM.syncingProjects.collectAsState()
-    val sortedTaskList by pVM.sortedTaskList.collectAsState()
-    val sortedTaskListIsAvailable by pVM.sortedTaskListIsAvailable.collectAsState()
+    val sortedTaskList by pVM.taskList.collectAsState()
+    val sortedTaskListIsAvailable by pVM.taskListIsAvailable.collectAsState()
 
     val infiniteTransition = rememberInfiniteTransition()
     val angle by infiniteTransition.animateFloat(

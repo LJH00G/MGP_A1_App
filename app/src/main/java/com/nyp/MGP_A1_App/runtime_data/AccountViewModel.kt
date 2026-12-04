@@ -1,20 +1,18 @@
 package com.nyp.mgp_a1_app.runtime_data
 
-import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nyp.mgp_a1_app.state.AccountState
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class AccountViewModel(
     private var dbVM: DatabaseViewModel
 ) : ViewModel() {
-    private val _state = MutableStateFlow<AccountState>(AccountState.LoggedOut)
-    val state = _state.asStateFlow()
+    private val _state = mutableStateOf<AccountState>(AccountState.LoggedOut)
+    val state get() = _state.value
 
     var account = Account()
         private set
@@ -32,6 +30,8 @@ class AccountViewModel(
                 if (result.value.username == username && result.value.password == password) {
                     account = result.value
                     _state.value = AccountState.LoggedIn
+
+                    dbVM.projectVM.trySyncAllProjects()
                     return@launch
                 }
 
@@ -50,9 +50,11 @@ class AccountViewModel(
 
 
     fun mock_loginCustom(accountState: AccountState) {
+        println("AccountViewModel.mock_loginCustom() | called with $accountState")
         _state.value = accountState;
         if (accountState == AccountState.LoggedIn)
             account = Account(1u, "qwerty", "qwerty@email.com", "qwerty123NYP")
+        dbVM.projectVM.mock_EnableAll()
     }
 
 

@@ -1,7 +1,11 @@
 package com.nyp.mgp_a1_app.runtime_data
 
+import android.util.Log
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nyp.mgp_a1_app.state.ProjectSyncState
@@ -17,36 +21,185 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
+import kotlin.collections.filter
+import kotlin.collections.map
 
 class ProjectViewModel(
     private var dbVM: DatabaseViewModel
 ) : ViewModel() {
 
     private val _projectList = MutableStateFlow(MockInit.startupProjectList())
-    /**
-     * depends on [syncingProjects] == false
-     */
-    val projectList = _projectList.asStateFlow()
     private val _projectInFocus = MutableStateFlow<Project?>(null)
     val projectInFocus = _projectInFocus.asStateFlow()
     private val _focusedProjectSyncState = MutableStateFlow<UIProjectSyncState>(UIProjectSyncState.Unsynced)
     val focusedProjectSyncState = _focusedProjectSyncState.asStateFlow()
-    private val _sortedTaskList = MutableStateFlow<List<TaskRelation>>(emptyList())
+
     /**
-     * depends on [sortedTaskListIsAvailable] == true
+     * this is not thread safe, so all modification must be done in the main thread
      */
-    val sortedTaskList = _sortedTaskList.asStateFlow()
-    private val _sortedTaskListIsAvailable = MutableStateFlow(true)
+    private val _dirtyProjects = SnapshotStateMap<UInt, Project>()
+    val dirtyProjects get() = _dirtyProjects.toMap()
+    private val _taskList = MutableStateFlow<List<TaskRelation>>(emptyList())
+    /**
+     * depends on [_taskListIsAvailable] == true
+     */
+    val taskList = _taskList.asStateFlow()
+    private val _taskListIsAvailable = MutableStateFlow(true)
     /**
      * depends on [syncingProjects] == false
      */
-    val sortedTaskListIsAvailable = _sortedTaskListIsAvailable.asStateFlow()
+    val taskListIsAvailable = _taskListIsAvailable.asStateFlow()
     private val _syncingProjects = MutableStateFlow(false)
     val syncingProjects = _syncingProjects.asStateFlow()
+    val hasDirtyProject get() = _dirtyProjects.isNotEmpty()
 
-    var stateObserver = mutableIntStateOf(0)
 
+    fun observeDirty() {
+        _dirtyProjects.toMap()
+        println("ProjectViewModel.observeDirty() | ${_dirtyProjects.values.toList()}")
+    }
+
+    /**
+     * internally uses remember to cache list
+     *
+     * @return
+     * if [syncingProjects], return [emptyList]
+     *
+     * else return combined [_projectList] and [_dirtyProjects] filtered with { [Project.versionID] != [Project.INVALID_VERSION_ID] }
+     */
+    @Composable
+    fun getProjects(): List<Project> {
+        val syncingProjects = syncingProjects.collectAsState().value
+        val projectList = _projectList.collectAsState().value
+        val dirtyProjects = dirtyProjects
+
+        return remember(syncingProjects, projectList, dirtyProjects) {
+            getFilterProjects(syncingProjects, projectList, dirtyProjects)
+        }
+    }
+
+    private fun getFilterProjects(syncingProjects: Boolean, projectList: List<Project>, dirtyProjects: Map<UInt, Project>, filter: ((Project) -> Boolean)? = null): List<Project> {
+        return if (syncingProjects)
+            emptyList()
+        else
+            projectList.map { project ->
+                dirtyProjects[project.id] ?: project
+            }.filter {
+                it.versionID != Project.INVALID_VERSION_ID &&
+                        ((filter != null && filter.invoke(it)) || filter == null)
+            }
+    }
+
+    /**
+     * calling [observeDirty] in a composable will allow this to trigger a recomposition
+     */
+     fun updateProject(
+        projectID: UInt,
+        change: (Project) -> Unit
+     ) = modifyProject(projectID, change)
+
+    /**
+     * calling [observeDirty] in a composable will allow this to trigger a recomposition
+     */
+    fun deleteProject(
+        projectID: UInt
+    ) = modifyProject(projectID, overrideNewVersion = 0u)
+
+    private fun modifyProject(projectID: UInt, change: ((Project) -> Unit)? = null, overrideNewVersion: UInt? = null) {
+        println("ProjectViewModel.modifyProject() | called with projectID $projectID")
+
+        if (!_syncingProjects.value) {
+
+            val dirtyProject = _dirtyProjects[projectID]
+
+            if (dirtyProject != null) {
+                println("ProjectViewModel.modifyProject() | found project in dirty list, copying")
+                val copied = dirtyProject.copy(
+                    newVersionID = overrideNewVersion
+                )
+                if (change != null) {
+                    println("ProjectViewModel.modifyProject() | has changes, applying")
+                    change(copied)
+                }
+                _dirtyProjects[projectID] = copied
+                return
+            }
+
+            val project = _projectList.value.find { it.id == projectID }
+
+            if (project != null) {
+                println("ProjectViewModel.modifyProject() | no project in dirty list, copying to dirty list")
+                project.syncState.value = ProjectSyncState.UNSYNCED
+                val copied = project.copy(
+                    newVersionID = overrideNewVersion ?: (project.versionID + 1u)
+                )
+                if (change != null) {
+                    println("ProjectViewModel.modifyProject() | has changes, applying")
+                    change(copied)
+                }
+                _dirtyProjects[projectID] = copied
+            }
+        }
+
+        println("ProjectViewModel.modifyProject() | ended")
+    }
+
+    fun tryFixAllDirty() {
+        println("ProjectViewModel.tryFixAllDirty() | called")
+        if (!_syncingProjects.value && hasDirtyProject) {
+            _dirtyProjects.keys.toList().forEach {
+                if (deepDirtyCheck(it))
+                    saveProjectToCloud(it)
+                else {
+                    println("ProjectViewModel.tryFixAllDirty() | project of id $it is not truly dirty, removing from dirty list")
+                    _dirtyProjects.remove(it)
+                }
+            }
+        }
+        println("ProjectViewModel.tryFixAllDirty() | ended")
+    }
+
+    fun tryFixDirty(projectID: UInt) {
+        println("ProjectViewModel.tryFixDirty() | called with projectID $projectID")
+        if (!_syncingProjects.value && hasDirtyProject) {
+            if (deepDirtyCheck(projectID))
+                saveProjectToCloud(projectID)
+            else{
+                println("ProjectViewModel.tryFixDirty() | project is not truly dirty, removing from dirty list")
+                _dirtyProjects.remove(projectID)
+            }
+        }
+        println("ProjectViewModel.tryFixDirty() | ended")
+    }
+
+    fun isProjectDirty(projectID: UInt): Boolean {
+        return _dirtyProjects[projectID] != null
+    }
+
+    private fun deepDirtyCheck(projectID: UInt): Boolean {
+        return _dirtyProjects[projectID] != _projectList.value.find { it.id == projectID }
+    }
+
+    /**
+     * can only be called in main thread due to [_dirtyProjects]
+     */
+    private fun applyDirtyFix(projectID: UInt) {
+        _projectList.value = _projectList.value.map { project ->
+            if (projectID == project.id) {
+                val dirtyProject = _dirtyProjects.remove(projectID)
+                if (dirtyProject != null) {
+                    println("ProjectViewModel.applyDirtyFix() | fixed dirty")
+                    dirtyProject
+                }
+                else {
+                    Log.e("ProjectViewModel.applyDirtyFix()", " IMPOSSIBLE: _dirtyProjects does not contain projectID $projectID when this function is called ")
+                    project
+                }
+            }
+            else
+                project
+        }
+    }
 
     fun isFocused(projectID: UInt): Boolean {
         return _projectInFocus.value?.id == projectID
@@ -73,6 +226,9 @@ class ProjectViewModel(
         _focusedProjectSyncState.update { UIProjectSyncState.Unsynced }
     }
 
+    /**
+     * does not sync dirty project, user must apply changes or revert project before syncing a dirty project
+     */
     fun trySyncAllProjects() {
         println("ProjectViewModel.trySyncAllProjects() | called, _syncingProjects.value: ${_syncingProjects.value}")
 
@@ -80,20 +236,21 @@ class ProjectViewModel(
             return
 
         _projectList.value.forEach { project ->
-            checkProjectVersionAndSync(project.id, project.versionID)
+            if (!isProjectDirty(project.id))
+                checkProjectVersionAndSync(project.id, project.versionID)
         }
         generateSortedTaskList()
     }
 
-    fun saveProjectToCloud(projectID: UInt) {
+    private fun saveProjectToCloud(projectID: UInt) {
         println("ProjectViewModel.saveProjectToCloud() | called, projectID: $projectID")
         val project = _projectList.value.find { project -> project.id == projectID }
         if (project == null)
             return
 
-        if (project.syncState.value == ProjectSyncState.LOADING)
+        if (project.syncState.value.isLoading())
             return;
-        project.syncState.update { ProjectSyncState.LOADING }
+        project.syncState.update { ProjectSyncState.UPLOADING }
 
         if (isFocused(projectID))
             _focusedProjectSyncState.update { UIProjectSyncState.Loading }
@@ -105,6 +262,10 @@ class ProjectViewModel(
 
             val result = ProjectAPI.updateProject(project.toJSON())
             if (result.success) {
+                withContext(Dispatchers.Main) {
+                    applyDirtyFix(project.id)
+                    println("ProjectViewModel.syncProjectWithCloud() | project has been removed from dirty list, projectID: $projectID")
+                }
                 if (isFocused(projectID))
                     _focusedProjectSyncState.update { UIProjectSyncState.Synced }
                 project.syncState.update { ProjectSyncState.SYNCED }
@@ -124,59 +285,23 @@ class ProjectViewModel(
         if (project == null)
             return
 
-        if (project.syncState.value == ProjectSyncState.LOADING)
+        if (project.syncState.value.isLoading())
             return;
-        project.syncState.update { ProjectSyncState.LOADING }
+        project.syncState.update { ProjectSyncState.DOWNLOADING }
 
         if (isFocused(projectID))
             _focusedProjectSyncState.update { UIProjectSyncState.Loading }
         println("ProjectViewModel.syncProjectWithCloud() | can run, projectID: $projectID")
 
-        trackAllProjectSyncing()
+        syncProjectWithCloud_Internal(projectID, project)
 
-        viewModelScope.launch(Dispatchers.Default) {
-
-            val result = ProjectAPI.getProject(projectID)
-            if (result.value != null) {
-                if (!result.value.valid()) {
-                    _projectList.update {
-                        it.filterNot { project ->
-                            project.id == projectID
-                        }
-                    }
-                    if (isFocused(projectID)) {
-                        _projectInFocus.update { null }
-                        _focusedProjectSyncState.update { UIProjectSyncState.Failed("the project does not exist on cloud") }
-                    }
-                    println("ProjectViewModel.syncProjectWithCloud() | the project does not exist on cloud, projectID: $projectID")
-                    return@launch
-                }
-
-                val updatedProject = result.value
-                _projectList.update {
-                    it.map { project ->
-                        if (project.id == projectID) updatedProject else project
-                    }
-                }
-
-                if (isFocused(projectID)) {
-                    _projectInFocus.update { updatedProject }
-                    _focusedProjectSyncState.update { UIProjectSyncState.Synced }
-                }
-                updatedProject.syncState.update { ProjectSyncState.SYNCED }
-                println("ProjectViewModel.syncProjectWithCloud() | project has been synced successfully, projectID: $projectID")
-            }
-            else {
-                if (isFocused(projectID))
-                    _focusedProjectSyncState.update { UIProjectSyncState.Failed(result.errorMessage) }
-                project.syncState.update { ProjectSyncState.UNSYNCED }
-                println("ProjectViewModel.syncProjectWithCloud() | failed with error ${result.errorMessage}, projectID: $projectID")
-            }
-        }
+        println("ProjectViewModel.syncProjectWithCloud() | ended by passing work to syncProjectWithCloud_Internal()")
     }
 
     private fun syncProjectWithCloud_Internal(projectID: UInt, project: Project) {
         println("ProjectViewModel.syncProjectWithCloud_Internal() | called, projectID: $projectID")
+
+        trackAllProjectSyncing()
 
         viewModelScope.launch(Dispatchers.Default) {
 
@@ -228,9 +353,9 @@ class ProjectViewModel(
         if (project == null)
             return;
 
-        if (project.syncState.value == ProjectSyncState.LOADING)
+        if (project.syncState.value.isLoading())
             return;
-        project.syncState.update { ProjectSyncState.LOADING }
+        project.syncState.update { ProjectSyncState.DOWNLOADING }
 
         if (isFocused(projectID))
             _focusedProjectSyncState.update { UIProjectSyncState.Loading }
@@ -264,6 +389,8 @@ class ProjectViewModel(
                 }
 
                 syncProjectWithCloud_Internal(projectID, project)
+
+                println("ProjectViewModel.checkProjectVersionAndSync() | by passing work to syncProjectWithCloud_Internal()")
             } else {
                 if (isFocused(projectID))
                     _focusedProjectSyncState.update { UIProjectSyncState.Failed(result.errorMessage) }
@@ -275,10 +402,10 @@ class ProjectViewModel(
 
     fun generateSortedTaskList() {
         println("ProjectViewModel.generateSortedTaskList() | called")
-        if (!_sortedTaskListIsAvailable.value)
+        if (!_taskListIsAvailable.value)
             return
 
-        _sortedTaskListIsAvailable.update { false }
+        _taskListIsAvailable.update { false }
         println("ProjectViewModel.generateSortedTaskList() | can generate")
 
         trackAllProjectSyncing()
@@ -287,17 +414,22 @@ class ProjectViewModel(
 
             _syncingProjects.first { !it }
 
-            _sortedTaskList.update {
-                val taskList = buildList {
-                    for (project in _projectList.value)
+            val filteredList = getFilterProjects(
+                _syncingProjects.value,
+                _projectList.value,
+                _dirtyProjects
+            )
+
+            _taskList.update {
+                buildList {
+                    for (project in filteredList)
                         for (column in project.columnList)
                             for (task in column.taskList)
                                 add(TaskRelation(task, column, project))
                 }
-                taskList
             }
 
-            _sortedTaskListIsAvailable.update { true }
+            _taskListIsAvailable.update { true }
             println("ProjectViewModel.generateSortedTaskList() | generated")
         }
     }
@@ -322,7 +454,7 @@ class ProjectViewModel(
                     ) { states ->
                         println("ProjectViewModel.trackAllProjectSyncing() | emitted " + states.contentToString())
                         states.all { state ->
-                            state != ProjectSyncState.LOADING
+                            !state.isLoading()
                         }
                     }
                 }
@@ -363,15 +495,17 @@ class ProjectViewModel(
         private set
 
     fun mock_EnableAll(focusedProjectSyncState: UIProjectSyncState = UIProjectSyncState.Synced) {
+        println("AccountViewModel.mock_EnableAll() | called")
         mock_testingEnable = true
         _syncingProjects.value = false
-        _sortedTaskListIsAvailable.value = true
+        _taskListIsAvailable.value = true
         _focusedProjectSyncState.value = focusedProjectSyncState
     }
     fun mock_DisableAll(focusedProjectSyncState: UIProjectSyncState = UIProjectSyncState.Loading) {
+        println("AccountViewModel.mock_DisableAll() | called")
         mock_testingEnable = false
         _syncingProjects.value = true
-        _sortedTaskListIsAvailable.value = false
+        _taskListIsAvailable.value = false
         _focusedProjectSyncState.value = focusedProjectSyncState
     }
 }

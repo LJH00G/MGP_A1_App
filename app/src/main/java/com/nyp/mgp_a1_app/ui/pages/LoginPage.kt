@@ -61,7 +61,7 @@ fun LoginPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier) {
     var usernameFieldInput by rememberSaveable { mutableStateOf("") }
     var passwordFieldInput by rememberSaveable { mutableStateOf("") }
     var passwordState by remember { mutableStateOf(PasswordState.NOT_VISIBLE) }
-    val accountState = databaseVM.accountVM.state.collectAsState().value
+    val accountState = databaseVM.accountVM.state
 
     if (databaseVM.directoryVM.topIndex != -1)
         databaseVM.directoryVM.clearDirectories()

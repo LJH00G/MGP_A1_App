@@ -1,18 +1,10 @@
 package com.nyp.mgp_a1_app.runtime_data
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.asIntState
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import com.nyp.mgp_a1_app.state.ProjectSyncState
-import com.nyp.mgp_a1_app.state.UIProjectSyncState
 import com.nyp.mgp_a1_app.utility.getArray
 import com.nyp.mgp_a1_app.utility.getMutableList
 import com.nyp.mgp_a1_app.utility.toJSON
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.sync.Mutex
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -127,6 +119,16 @@ data class ProjectColumn(
         }
     }
 
+    fun copy(): ProjectColumn {
+        return ProjectColumn(
+            name,
+            order,
+            MutableList(taskList.size) {
+                taskList[it].copy()
+            }
+        )
+    }
+
 }
 
 /*{
@@ -138,11 +140,15 @@ data class ProjectColumn(
 }*/
 
 
+/**
+ * @property versionID
+ * if == [INVALID_VERSION_ID], this project is deleted
+ */
 data class Project(
     val id: UInt = 0u,
     var name: String = "",
     var description: String = "",
-    var versionID: UInt = 0u,
+    val versionID: UInt = 0u,
     var done: Boolean = false,
     var lastEditDate: LocalDateTime = LocalDateTime.now(),
     var pinned: Boolean = false,
@@ -150,7 +156,6 @@ data class Project(
     val columnList: MutableList<ProjectColumn> = mutableListOf(ProjectColumn("ToDo"))
 ) {
     val syncState = MutableStateFlow(ProjectSyncState.UNSYNCED)
-    val stateObserver = mutableIntStateOf(0)
 
     companion object {
 
@@ -196,9 +201,56 @@ data class Project(
         return id != INVALID_ID && versionID != INVALID_VERSION_ID
     }
 
-    fun recompose() {
-        stateObserver.intValue++
+    fun copy(newVersionID: UInt? = null): Project {
+        return Project(
+            id,
+            name,
+            description,
+            if (newVersionID == null) versionID
+            else if (newVersionID != 0u) newVersionID
+            else 1u,
+            done,
+            lastEditDate,
+            pinned,
+            tagLabels.copyOf(),
+            MutableList(columnList.size) {
+                columnList[it].copy()
+            }
+        )
     }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as Project
+
+        if (done != other.done) return false
+        if (pinned != other.pinned) return false
+        if (id != other.id) return false
+        if (name != other.name) return false
+        if (description != other.description) return false
+        if (versionID != other.versionID) return false
+        if (lastEditDate != other.lastEditDate) return false
+        if (!tagLabels.contentEquals(other.tagLabels)) return false
+        if (columnList != other.columnList) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = done.hashCode()
+        result = 31 * result + pinned.hashCode()
+        result = 31 * result + id.hashCode()
+        result = 31 * result + name.hashCode()
+        result = 31 * result + description.hashCode()
+        result = 31 * result + versionID.hashCode()
+        result = 31 * result + lastEditDate.hashCode()
+        result = 31 * result + tagLabels.contentHashCode()
+        result = 31 * result + columnList.hashCode()
+        return result
+    }
+
 }
 
 /*{

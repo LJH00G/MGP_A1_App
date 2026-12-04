@@ -172,11 +172,11 @@ fun CalendarPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
 @Composable
 fun DayView(projectVM: ProjectViewModel, selectedDate: LocalDate, onDateChange: (LocalDate) -> Unit, loadingAngle: Float, modifier: Modifier = Modifier) {
 
-    val sortedTaskList by projectVM.sortedTaskList.collectAsState()
-    val sortedTaskListIsAvailable by projectVM.sortedTaskListIsAvailable.collectAsState()
+    val taskList by projectVM.taskList.collectAsState()
+    val taskListIsAvailable by projectVM.taskListIsAvailable.collectAsState()
 
-    if (sortedTaskListIsAvailable) {
-        val tasksByHour = rememberSaveable(sortedTaskList, selectedDate) { sortedTaskList.filter { it.task.endDate == selectedDate } .groupBy { it.task.endDate.hour } }
+    if (taskListIsAvailable) {
+        val tasksByHour = rememberSaveable(taskList, selectedDate) { taskList.filter { it.task.endDate == selectedDate } .groupBy { it.task.endDate.hour } }
         val listState = rememberLazyListState(initialFirstVisibleItemIndex = LocalDateTime.now().hour)
         val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
 
@@ -245,10 +245,10 @@ fun DayView(projectVM: ProjectViewModel, selectedDate: LocalDate, onDateChange: 
 @Composable
 fun WeekView(projectVM: ProjectViewModel, loadingAngle: Float, modifier: Modifier = Modifier) {
 
-    val sortedTaskList by projectVM.sortedTaskList.collectAsState()
-    val sortedTaskListIsAvailable by projectVM.sortedTaskListIsAvailable.collectAsState()
+    val taskList by projectVM.taskList.collectAsState()
+    val taskListIsAvailable by projectVM.taskListIsAvailable.collectAsState()
 
-    if (sortedTaskListIsAvailable) {
+    if (taskListIsAvailable) {
         val dateFormatter = DateTimeFormatter.ofPattern("d MMM yyyy")
         val today = remember { LocalDate.now() }
 
@@ -269,7 +269,7 @@ fun WeekView(projectVM: ProjectViewModel, loadingAngle: Float, modifier: Modifie
             }
         }
 
-        val tasksByDay = remember(sortedTaskList, weekStartEpoch) { sortedTaskList.filter { it.task.endDate.toLocalDate() in weekStart..weekEnd } .groupBy { it.task.endDate.dayOfWeek } }
+        val tasksByDay = remember(taskList, weekStartEpoch) { taskList.filter { it.task.endDate.toLocalDate() in weekStart..weekEnd } .groupBy { it.task.endDate.dayOfWeek } }
         val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
         val listState = rememberLazyListState(initialFirstVisibleItemIndex = today.dayOfWeek.value)
 
@@ -344,12 +344,12 @@ fun WeekView(projectVM: ProjectViewModel, loadingAngle: Float, modifier: Modifie
 @Composable
 fun MonthView(projectVM: ProjectViewModel, onDateClick: (LocalDate) -> Unit, loadingAngle: Float, modifier: Modifier = Modifier) {
 
-    val sortedTaskList by projectVM.sortedTaskList.collectAsState()
-    val sortedTaskListIsAvailable by projectVM.sortedTaskListIsAvailable.collectAsState()
+    val taskList by projectVM.taskList.collectAsState()
+    val taskListIsAvailable by projectVM.taskListIsAvailable.collectAsState()
 
-    if (sortedTaskListIsAvailable) {
+    if (taskListIsAvailable) {
         val today = LocalDate.now()
-        val taskCounts = remember(sortedTaskList) { sortedTaskList.groupingBy { it.task.endDate.toLocalDate() }.eachCount() }
+        val taskCounts = remember(taskList) { taskList.groupingBy { it.task.endDate.toLocalDate() }.eachCount() }
         val previousMonths = (1..12).map { YearMonth.of(today.year - 1, it) }
         val currentMonths = (1..12).map { YearMonth.of(today.year, it) }
         val nextMonths = (1..12).map { YearMonth.of(today.year + 1, it) }

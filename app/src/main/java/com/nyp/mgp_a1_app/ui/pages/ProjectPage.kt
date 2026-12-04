@@ -44,9 +44,9 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,6 +73,7 @@ import com.nyp.mgp_a1_app.runtime_data.Project
 import com.nyp.mgp_a1_app.runtime_data.RevertibleState
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.state.ProjectPageState
+import com.nyp.mgp_a1_app.ui.floating_overlay.CreateProjectDialog
 import com.nyp.mgp_a1_app.ui.theme.CustomTheme
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 import com.nyp.mgp_a1_app.utility.windowHeight
@@ -124,15 +125,17 @@ fun ProjectPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
 
 @Composable
 internal fun ShowAllProjects(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier) {
+
     val pVM = databaseVM.projectVM
-    val projectList by pVM.projectList.collectAsState()
+    val projectList = pVM.getProjects()
     val syncingProjects by pVM.syncingProjects.collectAsState()
     val density = LocalDensity.current
-    pVM.stateObserver.intValue
+    pVM.observeDirty()
 
     val infTrans = rememberInfiniteTransition()
 
     var containerHeight by remember { mutableStateOf(0.dp) }
+    var showCreateProjectDialog by remember { mutableStateOf(false) }
 
 
     Column(
@@ -158,9 +161,36 @@ internal fun ShowAllProjects(databaseVM: DatabaseViewModel, modifier: Modifier =
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold
             )
+            Spacer(Modifier.width(20.dp))
+            Button(
+                {
+                    pVM.trySyncAllProjects()
+                },
+                Modifier.size(40.dp),
+                colors = ButtonColors(
+                    Color.Transparent,
+                    MaterialTheme.colorScheme.onBackground,
+                    Color.Transparent,
+                    Color.Transparent
+                ),
+                contentPadding = PaddingValues()
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_sync_cloud),
+                    "sync all projects"
+                )
+            }
             Spacer(Modifier.weight(1f))
             Button(
-                {},
+                {
+                    if (syncingProjects)
+                        databaseVM.utilityVM.sendSnackbarMessage(
+                            "please wait until projects finish syncing",
+                            duration = SnackbarDuration.Short
+                        )
+                    else
+                        showCreateProjectDialog = true
+                },
                 Modifier.size(40.dp),
                 contentPadding = PaddingValues()
             ) {
@@ -187,7 +217,7 @@ internal fun ShowAllProjects(databaseVM: DatabaseViewModel, modifier: Modifier =
                 databaseVM,
                 "On Going",
                 syncingProjects,
-                if (syncingProjects) listOf() else projectList.filter { !it.done },
+                projectList.filter { !it.done },
                 { it.id.toInt() },
                 Modifier.fillMaxWidth(),
                 containerHeight,
@@ -198,7 +228,7 @@ internal fun ShowAllProjects(databaseVM: DatabaseViewModel, modifier: Modifier =
                 databaseVM,
                 "Completed",
                 syncingProjects,
-                if (syncingProjects) listOf() else projectList.filter { it.done },
+                projectList.filter { it.done },
                 { it.id.toInt() },
                 Modifier.fillMaxWidth(),
                 containerHeight,
@@ -206,6 +236,17 @@ internal fun ShowAllProjects(databaseVM: DatabaseViewModel, modifier: Modifier =
                 density
             )
         }
+    }
+
+
+    if (showCreateProjectDialog) {
+        CreateProjectDialog(
+            {
+                showCreateProjectDialog = false
+            },
+            { w, s ->
+            }
+        )
     }
 }
 
@@ -272,7 +313,7 @@ internal fun Section(
                 else
                     items(list, key) { project ->
                         ProjectRowTile(
-                            databaseVM.projectVM.stateObserver,
+                            databaseVM,
                             project,
                             onClick = {
                                 databaseVM.utilityVM.sendSnackbarMessage("done? | ${project.done}", withDismissAction = true)
@@ -318,9 +359,8 @@ internal fun LoadingProjectRowTile(animValues: ProjectLoadingAnimValues, modifie
 }
 
 @Composable
-internal fun ProjectRowTile(observer: MutableIntState, project: Project, onClick: () -> Unit, modifier: Modifier = Modifier, density: Density = LocalDensity.current) {
+internal fun ProjectRowTile(databaseVM: DatabaseViewModel, project: Project, onClick: () -> Unit, modifier: Modifier = Modifier, density: Density = LocalDensity.current) {
 
-    project.stateObserver.intValue
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val isHovered by interactionSource.collectIsHoveredAsState()
@@ -371,7 +411,7 @@ internal fun ProjectRowTile(observer: MutableIntState, project: Project, onClick
                     }
                 }
         ) {
-            Row() {
+            Row {
                 Text(
                     project.name,
                     Modifier.widthIn(max = contentWidth - 60.dp),
@@ -385,8 +425,9 @@ internal fun ProjectRowTile(observer: MutableIntState, project: Project, onClick
                 Spacer(Modifier.width(10.dp))
                 Button(
                     {
-                        project.done = !project.done
-                        observer.intValue++
+                        databaseVM.projectVM.updateProject(project.id) {
+                            it.done = !it.done
+                        }
                     },
                     Modifier.size(20.dp),
                     colors = ButtonColors(
@@ -405,8 +446,9 @@ internal fun ProjectRowTile(observer: MutableIntState, project: Project, onClick
                 Spacer(Modifier.width(10.dp))
                 Button(
                     {
-                        project.pinned = !project.pinned
-                        project.recompose()
+                        databaseVM.projectVM.updateProject(project.id) {
+                            it.pinned = !it.pinned
+                        }
                     },
                     Modifier.size(20.dp),
                     colors = ButtonColors(
@@ -454,7 +496,7 @@ internal fun ProjectPagePreview_loading_dark() {
         val databaseViewModel = DatabaseViewModel()
         databaseViewModel.accountVM.mock_loginCustom(AccountState.LoggedIn)
         databaseViewModel.projectVM.mock_DisableAll()
-        ProjectPage(databaseVM = databaseViewModel)
+        ProjectPage(databaseViewModel)
     }
 }
 
@@ -463,9 +505,8 @@ internal fun ProjectPagePreview_loading_dark() {
 internal fun ProjectRowTilePreview() {
     ScaffoldingTheme(false, darkTheme = previewDarkTheme) {
         val databaseViewModel = DatabaseViewModel()
-        val projectfromVM = databaseViewModel.projectVM.projectList.collectAsState().value[0]
         val project = Project(7654u, "project testt wertyuuytre ghdfdw grefdw w df fdsefdgfd", "desc smt smt idk \nwhass is it working??? \n\nidk bro :sob:", done = true, pinned = true)
-        ProjectRowTile(databaseViewModel.projectVM.stateObserver, project, {})
+        ProjectRowTile(databaseViewModel, project, {})
     }
 }
 

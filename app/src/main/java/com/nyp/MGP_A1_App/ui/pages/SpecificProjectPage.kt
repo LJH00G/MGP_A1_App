@@ -11,10 +11,10 @@ import com.nyp.mgp_a1_app.runtime_data.DatabaseViewModel
 fun SpecificProjectPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
 {
     val pVM = databaseVM.projectVM
-    val projectList by pVM.projectList.collectAsState()
+    val projectList = pVM.getProjects()
     val syncingProjects by pVM.syncingProjects.collectAsState()
-    val sortedTaskList by pVM.sortedTaskList.collectAsState()
-    val sortedTaskListIsAvailable by pVM.sortedTaskListIsAvailable.collectAsState()
+    val taskList by pVM.taskList.collectAsState()
+    val taskListIsAvailable by pVM.taskListIsAvailable.collectAsState()
     val projectInFocus by pVM.projectInFocus.collectAsState()
     val focusedProjectSyncState by pVM.focusedProjectSyncState.collectAsState()
 

@@ -49,10 +49,10 @@ import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 fun AccountPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
 {
     val pVM = databaseVM.projectVM
-    val projectList by pVM.projectList.collectAsState()
+    val projectList = pVM.getProjects()
     val syncingProjects by pVM.syncingProjects.collectAsState()
-    val sortedTaskList by pVM.sortedTaskList.collectAsState()
-    val sortedTaskListIsAvailable by pVM.sortedTaskListIsAvailable.collectAsState()
+    val taskList by pVM.taskList.collectAsState()
+    val taskListIsAvailable by pVM.taskListIsAvailable.collectAsState()
 
     val infiniteTransition = rememberInfiniteTransition()
     var loadingAnimCount = 0
@@ -91,10 +91,10 @@ fun AccountPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.size(5.dp))
-                if (sortedTaskListIsAvailable) {
-                    BulletedItem("Total Tasks: ", sortedTaskList.count().toString())
+                if (taskListIsAvailable) {
+                    BulletedItem("Total Tasks: ", taskList.count().toString())
                     Spacer(Modifier.size(10.dp))
-                    BulletedItem("Total Tasks Completed: ", sortedTaskList.count { it.task.done }.toString())
+                    BulletedItem("Total Tasks Completed: ", taskList.count { it.task.done }.toString())
                 } else {
                     LoadingBullet("Total Tasks: ", getLoadingAnimMult())
                     Spacer(Modifier.size(10.dp))
@@ -119,11 +119,11 @@ fun AccountPage(databaseVM: DatabaseViewModel, modifier: Modifier = Modifier)
                     LoadingBullet("Total Projects Pinned: ", getLoadingAnimMult())
                 }
                 else  {
-                    BulletedItem("Total Projects: ", projectList.count().toString())
+                    BulletedItem("Total Projects: ", projectList.size.toString())
                     Spacer(Modifier.size(10.dp))
-                    BulletedItem("Total Projects Completed: ", projectList.count { it.done }.toString())
+                    BulletedItem("Total Projects Completed: ", projectList.filter { it.done }.size.toString())
                     Spacer(Modifier.size(10.dp))
-                    BulletedItem("Total Projects Pinned: ", projectList.count { it.pinned }.toString())
+                    BulletedItem("Total Projects Pinned: ", projectList.filter { it.pinned }.size.toString())
                 }
                 HorizontalDivider(Modifier.padding(top = 10.dp, bottom = 10.dp))
             }

@@ -59,9 +59,10 @@ class MainActivity : ComponentActivity() {
         // Aizzul's note: I put this here so that it only runs once every app launch
         if (savedInstanceState == null) {
             if (Debug.ENABLED) {
+                println("MainActivity() | debug enabled")
                 dbVM.accountVM.mock_loginCustom(AccountState.LoggedIn)
             }
-            println("app started")
+            println("MainActivity() | app started, account state: ${dbVM.accountVM.state}")
         }
 
         setContent {
@@ -79,10 +80,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AppScaffold(databaseVM: DatabaseViewModel) {
 
-    if (databaseVM.accountVM.state.collectAsState().value is AccountState.LoggedIn) {
-        databaseVM.projectVM.trySyncAllProjects()
+    println("AppScaffold() | account state: ${databaseVM.accountVM.state}")
+    if (databaseVM.accountVM.state is AccountState.LoggedIn)
         MainScaffold(databaseVM)
-    }
     else
         LoginPage(databaseVM)
 }

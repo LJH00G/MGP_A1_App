@@ -2,14 +2,24 @@ package com.nyp.mgp_a1_app.state
 
 enum class ProjectSyncState {
     UNSYNCED,
-    LOADING,
+    UPLOADING,
+    DOWNLOADING,
     SYNCED;
 
     fun toUIState(): UIProjectSyncState {
         return when (this) {
             UNSYNCED -> UIProjectSyncState.Unsynced
-            LOADING -> UIProjectSyncState.Loading
+            UPLOADING -> UIProjectSyncState.Loading
+            DOWNLOADING -> UIProjectSyncState.Loading
             SYNCED -> UIProjectSyncState.Synced
+        }
+    }
+
+    fun isLoading(): Boolean {
+        return when (this) {
+            UPLOADING -> true
+            DOWNLOADING -> true
+            else -> false
         }
     }
 }
