@@ -199,6 +199,236 @@ fun CreateProjectDialog(onCancel: () -> Unit, onCreate: (String, String) -> Unit
     }
 }
 
+data class TwoTextFieldDialogData(
+    val title: String,
+    val field1Label: String,
+    val field1PlaceHolder: String,
+    val field2Label: String,
+    val field2PlaceHolder: String
+)
+
+@Composable
+fun CreateTwoTextFieldDialog(twoTextFieldDialogData: TwoTextFieldDialogData, onCancel: () -> Unit, onCreate: (String, String) -> Unit, modifier: Modifier = Modifier) {
+    var projectNameFieldInput by rememberSaveable { mutableStateOf("") }
+    var projectDescriptionFieldInput by rememberSaveable { mutableStateOf("") }
+
+    Dialog(onDismissRequest = onCancel) {
+        Column(modifier = modifier
+            .clip(RoundedCornerShape(15.dp))
+            .border(4.dp, MaterialTheme.colorScheme.onSurfaceVariant, RoundedCornerShape(15.dp))
+            .background(MaterialTheme.colorScheme.background)
+            .padding(16.dp),
+            verticalArrangement = Arrangement.Center) {
+            Text(
+                twoTextFieldDialogData.title,
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold)
+            Spacer(modifier.size(20.dp))
+            Text(
+                twoTextFieldDialogData.field1Label,
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.titleLarge)
+            Spacer(modifier.size(10.dp))
+
+            ElevatedCard(
+                modifier.size(width = 260.dp, height = 60.dp),
+                elevation = CardDefaults.elevatedCardElevation(
+                    defaultElevation = 8.dp)
+            ) {
+                Column(
+                    modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    OutlinedTextField(
+                        value = projectNameFieldInput,
+                        onValueChange = { projectNameFieldInput = it },
+                        placeholder = {
+                            Text(
+                                twoTextFieldDialogData.field1PlaceHolder,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.surface,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.surface,
+                            errorBorderColor = MaterialTheme.colorScheme.surface,
+                            disabledBorderColor = MaterialTheme.colorScheme.surface
+                        ),
+                    )
+                }
+            }
+
+            Spacer(modifier.size(15.dp))
+            Text(
+                twoTextFieldDialogData.field2Label,
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.titleLarge)
+            Spacer(modifier.size(10.dp))
+
+            ElevatedCard(
+                modifier.size(width = 260.dp, height = 60.dp),
+                elevation = CardDefaults.elevatedCardElevation(
+                    defaultElevation = 8.dp)
+            ) {
+                Column(
+                    modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    OutlinedTextField(
+                        value = projectDescriptionFieldInput,
+                        onValueChange = { projectDescriptionFieldInput = it },
+                        placeholder = {
+                            Text(
+                                twoTextFieldDialogData.field2PlaceHolder,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.surface,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.surface,
+                            errorBorderColor = MaterialTheme.colorScheme.surface,
+                            disabledBorderColor = MaterialTheme.colorScheme.surface
+                        ),
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.size(20.dp))
+            Row(modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ElevatedButton(
+                    onClick = onCancel,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.elevatedButtonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError)) {
+
+                    Text(
+                        text = "Cancel",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                ElevatedButton(
+                    onClick = { onCreate(projectNameFieldInput, projectDescriptionFieldInput) },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.elevatedButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary)
+                ) {
+                    Text(
+                        text = "Create",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+data class SingleTextFieldDialogData(
+    val title: String,
+    val fieldLabel: String,
+    val fieldPlaceHolder: String
+)
+
+@Composable
+fun CreateSingleTextFieldDialog(singleTextFieldDialogData: SingleTextFieldDialogData, onCancel: () -> Unit, onCreate: (String) -> Unit, modifier: Modifier = Modifier) {
+    var projectNameFieldInput by rememberSaveable { mutableStateOf("") }
+
+    Dialog(onDismissRequest = onCancel) {
+        Column(modifier = modifier
+            .clip(RoundedCornerShape(15.dp))
+            .border(4.dp, MaterialTheme.colorScheme.onSurfaceVariant, RoundedCornerShape(15.dp))
+            .background(MaterialTheme.colorScheme.background)
+            .padding(16.dp),
+            verticalArrangement = Arrangement.Center) {
+            Text(
+                singleTextFieldDialogData.title,
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold)
+            Spacer(modifier.size(20.dp))
+            Text(
+                singleTextFieldDialogData.fieldLabel,
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.titleLarge)
+            Spacer(modifier.size(10.dp))
+
+            ElevatedCard(
+                modifier.size(width = 260.dp, height = 60.dp),
+                elevation = CardDefaults.elevatedCardElevation(
+                    defaultElevation = 8.dp)
+            ) {
+                Column(
+                    modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    OutlinedTextField(
+                        value = projectNameFieldInput,
+                        onValueChange = { projectNameFieldInput = it },
+                        placeholder = {
+                            Text(
+                                singleTextFieldDialogData.fieldPlaceHolder,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.surface,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.surface,
+                            errorBorderColor = MaterialTheme.colorScheme.surface,
+                            disabledBorderColor = MaterialTheme.colorScheme.surface
+                        ),
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.size(20.dp))
+            Row(modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ElevatedButton(
+                    onClick = onCancel,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.elevatedButtonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError)) {
+
+                    Text(
+                        text = "Cancel",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                ElevatedButton(
+                    onClick = { onCreate(projectNameFieldInput) },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.elevatedButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary)
+                ) {
+                    Text(
+                        text = "Create",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+
 @Preview
 @Composable
 fun ExitPreview() {
