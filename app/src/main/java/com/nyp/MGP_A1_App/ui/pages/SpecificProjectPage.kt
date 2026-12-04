@@ -26,6 +26,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +51,11 @@ import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.state.ProjectPageState
 import com.nyp.mgp_a1_app.state.ThemeMode
 import com.nyp.mgp_a1_app.ui.ButtonIcon
+import com.nyp.mgp_a1_app.ui.floating_overlay.CreateProjectDialog
+import com.nyp.mgp_a1_app.ui.floating_overlay.CreateSingleTextFieldDialog
+import com.nyp.mgp_a1_app.ui.floating_overlay.CreateTwoTextFieldDialog
+import com.nyp.mgp_a1_app.ui.floating_overlay.SingleTextFieldDialogData
+import com.nyp.mgp_a1_app.ui.floating_overlay.TwoTextFieldDialogData
 import com.nyp.mgp_a1_app.ui.theme.CustomTheme
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 import java.time.format.DateTimeFormatter
@@ -63,16 +69,19 @@ fun SpecificProjectPage(
     modifier: Modifier = Modifier
 )
 {
+
     val formatter = DateTimeFormatter
         .ofLocalizedDateTime(FormatStyle.MEDIUM)
         .withLocale(Locale.getDefault())
 
     val pVM = databaseVM.projectVM
+    pVM.observeDirty()
     val syncingProjects by pVM.syncingProjects.collectAsState()
     val projectInFocus = pVM.projectInFocus.collectAsState().value
     val focusedProjectSyncState by pVM.focusedProjectSyncState.collectAsState()
     val density = LocalDensity.current
-    pVM.observeDirty()
+
+    println("test here is me im here $projectInFocus")
 
     var containerWidth by remember { mutableStateOf(0.dp) }
 
@@ -80,6 +89,13 @@ fun SpecificProjectPage(
     var projectPageState by dVM.states.projectPageState
     var specificProjectPageState by dVM.states.specificProjectPageState
     dVM.trySetDefaultDirectoryState(RevertibleState(specificProjectPageState) { prev -> specificProjectPageState = prev })
+
+    var showCreateColumnDialog by remember { mutableStateOf(false) }
+    var showCreateTaskDialog by remember { mutableStateOf(false) }
+    val lam: (String, String) -> Unit = { i, v ->
+
+    }
+    var createTaskCallback by remember { mutableStateOf(lam) }
 
     Column(
         modifier
@@ -114,11 +130,26 @@ fun SpecificProjectPage(
                 if (projectInFocus != null && !syncingProjects) {
                     Text(
                         projectInFocus.name,
+                        Modifier.widthIn(max = 400.dp),
                         color = MaterialTheme.colorScheme.onPrimary,
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.Bold,
                         overflow = TextOverflow.Ellipsis,
                         maxLines = 2
+                    )
+
+                    Spacer(Modifier.weight(1f))
+
+                    Spacer(Modifier.width(10.dp))
+
+                    ButtonIcon(
+                        {
+                            showCreateColumnDialog = true
+                        },
+                        R.drawable.ic_plus,
+                        Modifier
+                            .rotate(180f)
+                            .size(40.dp)
                     )
                 }
                 else {
@@ -186,6 +217,10 @@ fun SpecificProjectPage(
                     items(columnList) { column ->
                         ProjectColumnUI({
 
+                        },
+                            { callback ->
+                                showCreateTaskDialog = true
+                                createTaskCallback = callback
                         }, project, column, containerWidth, density, databaseVM)
                     }
                 } else {
@@ -195,6 +230,47 @@ fun SpecificProjectPage(
                 }
             }
         }
+    }
+
+
+    if (showCreateColumnDialog) {
+        CreateSingleTextFieldDialog(
+            SingleTextFieldDialogData(
+                "Create Task",
+                "Column Name",
+                "Enter New Column Name"
+            ),
+            {
+                showCreateColumnDialog = false
+            },
+            { name ->
+                showCreateColumnDialog = false
+                if (projectInFocus != null) {
+                    databaseVM.projectVM.updateProject(projectInFocus.id) { project ->
+                        project.columnList.add(ProjectColumn(name))
+                    }
+                }
+            }
+        )
+    }
+
+    if (showCreateTaskDialog) {
+        CreateTwoTextFieldDialog(
+            TwoTextFieldDialogData(
+                "Create Column",
+                "Task Name",
+                "Enter New Task Name",
+                "Task Description",
+                "Enter New Task Description"
+            ),
+            {
+                showCreateTaskDialog = false
+            },
+            { name, description ->
+                showCreateTaskDialog = false
+                createTaskCallback(name, description)
+            }
+        )
     }
 
 }
@@ -208,6 +284,7 @@ internal fun LoadingProjectColumnUI(databaseVM: DatabaseViewModel, modifier: Mod
 @Composable
 internal fun ProjectColumnUI(
     onTaskClicked: (Task) -> Unit,
+    onAddTaskClicked: ((String, String) -> Unit) -> Unit,
     project: Project,
     column: ProjectColumn,
     width: Dp,
@@ -244,9 +321,13 @@ internal fun ProjectColumnUI(
 
             ButtonIcon(
                 {
-
+                    onAddTaskClicked { name, description ->
+                        databaseVM.projectVM.updateColumn(project.id, column) { col ->
+                            col.taskList.add(Task(name, description))
+                        }
+                    }
                 },
-                R.drawable.ic_settings,
+                R.drawable.ic_plus,
                 Modifier.size(30.dp)
             )
         }
@@ -389,7 +470,7 @@ internal fun ProjectColumnUIPreview() {
 
         val project = dbVM.projectVM.getProjects()[0]
 
-        ProjectColumnUI({}, project, project.columnList[0], 400.dp, LocalDensity.current, dbVM)
+        ProjectColumnUI({}, {}, project, project.columnList[0], 400.dp, LocalDensity.current, dbVM)
     }
 }
 
