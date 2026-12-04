@@ -176,7 +176,7 @@ fun DayView(projectVM: ProjectViewModel, selectedDate: LocalDate, onDateChange: 
     val taskListIsAvailable by projectVM.taskListIsAvailable.collectAsState()
 
     if (taskListIsAvailable) {
-        val tasksByHour = rememberSaveable(taskList, selectedDate) { taskList.filter { it.task.endDate == selectedDate } .groupBy { it.task.endDate.hour } }
+        val tasksByHour = rememberSaveable(taskList, selectedDate) { taskList.filter { it.task.endDate.toLocalDate() == selectedDate } .groupBy { it.task.endDate.hour } }
         val listState = rememberLazyListState(initialFirstVisibleItemIndex = LocalDateTime.now().hour)
         val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
 

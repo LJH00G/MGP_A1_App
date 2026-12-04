@@ -5,7 +5,7 @@ import kotlin.reflect.KClass
 
 enum class ProjectPageState : I_DirectoryState {
     ALL,
-    SPECIFIC;
+    SPECIFIC { override val childStateType = SpecificProjectPageState::class };
 
     override val childStateType: KClass<out I_DirectoryState>? = null
 }

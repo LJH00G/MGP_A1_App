@@ -23,7 +23,6 @@ enum class ProjectSyncState {
         }
     }
 
-
 }
 
 sealed interface UIProjectSyncState {

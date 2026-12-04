@@ -73,12 +73,11 @@ import com.nyp.mgp_a1_app.runtime_data.Project
 import com.nyp.mgp_a1_app.runtime_data.RevertibleState
 import com.nyp.mgp_a1_app.state.AccountState
 import com.nyp.mgp_a1_app.state.ProjectPageState
+import com.nyp.mgp_a1_app.ui.ButtonIcon
 import com.nyp.mgp_a1_app.ui.floating_overlay.CreateProjectDialog
 import com.nyp.mgp_a1_app.ui.theme.CustomTheme
 import com.nyp.mgp_a1_app.ui.theme.ScaffoldingTheme
 import com.nyp.mgp_a1_app.utility.windowHeight
-
-internal val loadingList = List(6) { it }
 
 internal data class ProjectLoadingAnimValues (
     val mult1: Float,
@@ -162,26 +161,20 @@ internal fun ShowAllProjects(databaseVM: DatabaseViewModel, modifier: Modifier =
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.width(20.dp))
-            Button(
+
+            ButtonIcon(
                 {
                     pVM.trySyncAllProjects()
                 },
+                R.drawable.ic_sync_cloud,
                 Modifier.size(40.dp),
-                colors = ButtonColors(
-                    Color.Transparent,
-                    MaterialTheme.colorScheme.onBackground,
-                    Color.Transparent,
-                    Color.Transparent
-                ),
-                contentPadding = PaddingValues()
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_sync_cloud),
-                    "sync all projects"
-                )
-            }
+                Color.Transparent,
+                MaterialTheme.colorScheme.onBackground
+            )
+
             Spacer(Modifier.weight(1f))
-            Button(
+
+            ButtonIcon(
                 {
                     if (syncingProjects)
                         databaseVM.utilityVM.sendSnackbarMessage(
@@ -191,14 +184,9 @@ internal fun ShowAllProjects(databaseVM: DatabaseViewModel, modifier: Modifier =
                     else
                         showCreateProjectDialog = true
                 },
-                Modifier.size(40.dp),
-                contentPadding = PaddingValues()
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_plus),
-                    "edit"
-                )
-            }
+                R.drawable.ic_plus,
+                Modifier.size(40.dp)
+            )
         }
 
 
@@ -293,7 +281,7 @@ internal fun Section(
         ) {
             LazyColumn {
                 if (showLoading)
-                    items(loadingList, { it }) { i ->
+                    items(6) { i ->
                         LoadingProjectRowTile(
                             ProjectLoadingAnimValues.create(
                                 infiniteTransition,
@@ -423,49 +411,33 @@ internal fun ProjectRowTile(databaseVM: DatabaseViewModel, project: Project, onC
                 )
                 Spacer(Modifier.weight(1f))
                 Spacer(Modifier.width(10.dp))
-                Button(
+                ButtonIcon(
                     {
                         databaseVM.projectVM.updateProject(project.id) {
                             it.done = !it.done
                         }
                         databaseVM.projectVM.tryFixDirty(project.id)
                     },
+                    R.drawable.ic_check,
                     Modifier.size(20.dp),
-                    colors = ButtonColors(
-                        Color.Transparent,
-                        if (project.done) CustomTheme.colorScheme.checked else MaterialTheme.colorScheme.tertiary,
-                        Color.Transparent,
-                        Color.Transparent
-                    ),
-                    contentPadding = PaddingValues()
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_check),
-                        "ping"
-                    )
-                }
+                    Color.Transparent,
+                    if (project.done) CustomTheme.colorScheme.checked else MaterialTheme.colorScheme.tertiary
+                )
+
                 Spacer(Modifier.width(10.dp))
-                Button(
+
+                ButtonIcon(
                     {
                         databaseVM.projectVM.updateProject(project.id) {
                             it.pinned = !it.pinned
                         }
                         databaseVM.projectVM.tryFixDirty(project.id)
                     },
+                    R.drawable.ic_pin,
                     Modifier.size(20.dp),
-                    colors = ButtonColors(
-                        Color.Transparent,
-                        if (project.pinned) CustomTheme.colorScheme.pinned else MaterialTheme.colorScheme.tertiary,
-                        Color.Transparent,
-                        Color.Transparent
-                    ),
-                    contentPadding = PaddingValues()
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_pin),
-                        "done"
-                    )
-                }
+                    Color.Transparent,
+                    if (project.pinned) CustomTheme.colorScheme.pinned else MaterialTheme.colorScheme.tertiary
+                )
             }
             Text(
                 project.description,

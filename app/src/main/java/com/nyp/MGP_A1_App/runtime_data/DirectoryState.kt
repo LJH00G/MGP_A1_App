@@ -3,6 +3,7 @@ package com.nyp.mgp_a1_app.runtime_data
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import com.nyp.mgp_a1_app.state.ProjectPageState
+import com.nyp.mgp_a1_app.state.SpecificProjectPageState
 import com.nyp.mgp_a1_app.state.Tab
 import com.nyp.mgp_a1_app.state.TimeFilter
 import java.time.LocalDate
@@ -27,7 +28,7 @@ data class DirectoryStateHolder(
     val mainTab: MutableState<Tab> = mutableStateOf(Tab.HOME),
     val calendarView: MutableState<TimeFilter> = mutableStateOf(TimeFilter.MONTH),
     val calendarDate: MutableState<LocalDate> = mutableStateOf(LocalDate.now()),
-    val projectPageState: MutableState<ProjectPageState> = mutableStateOf(ProjectPageState.ALL)
-) {
+    val projectPageState: MutableState<ProjectPageState> = mutableStateOf(ProjectPageState.ALL),
+    val specificProjectPageState: MutableState<SpecificProjectPageState> = mutableStateOf(SpecificProjectPageState.ALL)
+)
 
-}

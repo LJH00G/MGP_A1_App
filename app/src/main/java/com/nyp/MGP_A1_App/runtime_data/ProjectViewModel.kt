@@ -23,6 +23,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.collections.filter
 import kotlin.collections.map
+import kotlin.random.Random
+import kotlin.random.nextUInt
 
 class ProjectViewModel(
     private var dbVM: DatabaseViewModel
@@ -88,6 +90,41 @@ class ProjectViewModel(
                 it.versionID != Project.INVALID_VERSION_ID &&
                         ((filter != null && filter.invoke(it)) || filter == null)
             }
+    }
+
+
+    private fun generateNewProjectID(): UInt {
+        var newID = Project.INVALID_ID
+        val list = getFilterProjects(
+            _syncingProjects.value,
+            _projectList.value,
+            dirtyProjects
+        )
+
+        fun isExistingID(): Boolean {
+            return list.find { it.id == newID } != null
+        }
+
+        do {
+            newID = Random.nextUInt()
+        } while (newID != Project.INVALID_ID && !isExistingID())
+
+        return newID
+    }
+
+    /**
+     * calling [observeDirty] in a composable will allow this to trigger a recomposition
+     */
+    fun makeNewProject(name: String, description: String? = null) {
+        println("ProjectViewModel.makeNewProject() | called with name: $name and description: $description")
+
+        if (!_syncingProjects.value) {
+            val newID = generateNewProjectID()
+            _dirtyProjects[newID] = Project(newID, name, description ?: "")
+            println("ProjectViewModel.makeNewProject() | generated newID $newID and created project in dirty list")
+        }
+
+        println("ProjectViewModel.makeNewProject() | ended")
     }
 
     /**
@@ -257,20 +294,41 @@ class ProjectViewModel(
      * can only be called in main thread due to [_dirtyProjects]
      */
     private fun applyDirtyFix(projectID: UInt) {
-        _projectList.value = _projectList.value.map { project ->
-            if (projectID == project.id) {
-                val dirtyProject = _dirtyProjects.remove(projectID)
-                if (dirtyProject != null) {
-                    println("ProjectViewModel.applyDirtyFix() | fixed dirty of project with id $projectID")
-                    dirtyProject
+
+        val existingProject = _projectList.value.find { it.id == projectID }
+
+        if (existingProject != null) {
+            _projectList.value = _projectList.value.map { project ->
+                if (projectID == project.id) {
+                    val dirtyProject = _dirtyProjects.remove(projectID)
+                    if (dirtyProject != null) {
+                        println("ProjectViewModel.applyDirtyFix() | fixed dirty of project with id $projectID")
+                        dirtyProject
+                    }
+                    else {
+                        Log.e(
+                            "ProjectViewModel.applyDirtyFix()",
+                            " IMPOSSIBLE: _dirtyProjects does not contain projectID $projectID when this function is called "
+                        )
+                        project
+                    }
                 }
-                else {
-                    Log.e("ProjectViewModel.applyDirtyFix()", " IMPOSSIBLE: _dirtyProjects does not contain projectID $projectID when this function is called ")
+                else
                     project
-                }
             }
-            else
-                project
+        }
+        else {
+            val dirtyProject = _dirtyProjects[projectID]
+            if (dirtyProject != null) {
+                _projectList.value += dirtyProject
+                println("ProjectViewModel.applyDirtyFix() | added project with id $projectID as actual existing project")
+            }
+            else {
+                Log.e(
+                    "ProjectViewModel.applyDirtyFix()",
+                    " IMPOSSIBLE: _dirtyProjects does not contain projectID $projectID when this function is called "
+                )
+            }
         }
     }
 
