@@ -1,11 +1,15 @@
 package com.nyp.mgp_a1_app.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.nyp.mgp_a1_app.state.ThemeMode
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+data class ThemedColor(
+    val light: Color,
+    val dark: Color
+) {
+    val color: Color get() = if (CustomTheme.isDarkTheme) dark else light
+}
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)

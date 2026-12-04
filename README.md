@@ -1,65 +1,64 @@
-# scaffolding_app — the starting point
+# DX1234 Mobile Game Programming · AY2026 S2 · ICA1 · Group 2R
 
-**DX1234 Mobile Game Programming · AY2026 S2**
+## Introduction
 
-The skeleton handed out in Week 2. It builds, runs, and does almost nothing —
-which is the point. It gives you a project that already works so your first
-week is spent writing your app, not fighting Gradle.
+This README contains the contributions of each individual and the build instructions in obtaining
+the apk from the Gradle Project
 
-## What is here
+## Project Contributions
 
-| | |
-|---|---|
-| A `NavigationBar` with four tabs | `MainActivity.kt` |
-| Tab icons as PNG images | `res/drawable-*dpi/` — see [`ICONS.md`](ICONS.md) |
-| Pages 1–3 | `ui/pages/Pages123.kt` — placeholders |
-| Page 4 | `ui/pages/Page4.kt` — a START button that is **not connected** |
-| Material 3 theme | `ui/theme/` |
+### Aizzul (TL;DR: Mostly Frontend with a bit of Backend)
+- Created the frontend UI for the following pages: **HomePage.kt, CalendarPage.kt, AccountPage.kt**
+- Created the UI for certain popups/dialog like exiting the app, and quickly creating a project in HomePage.kt
+- Created the initial backbutton, later refined by Jia Heng
+- Created the following states: **ThemeMode, TimeFilter, ScopePeek**
+- Implemented the SettingsViewModel for System/App-wide settings like Light/Dark Mode
+- Updated this README.md for submission (Hello!) 
 
-## What is deliberately missing
+### Jia Heng (TL;DR A lot of Backend, with some Frontend)
+- Implemented the following ViewModels: **AccountViewModel, DatabaseViewModel, StateDirectoryViewModel, ProjectViewModel, UtilityViewModel**
+- Implemented the APIs: **AccountAPI and GenericJSONAPI**
+- Setup the project to retrieve data from MockAPIDog
+- Created the following states: **AccountState, PasswordState, ProjectPageState, ProjectSyncState**
+- Setup the color schemes for Light/Dark Mode and the TaskTag 
+- Created the frontend UI for the following pages: **LoginPage.kt, ProjectPage.kt, SpecificProjectPage.kt**
 
-Everything you are marked on:
+## GenAI Use Acknowledgement
+**Aizzul:**
+I used it mainly to find out about certain functions that I otherwise would never have found out through just lessons alone. 
+These include Dialogs, Popups and SecondaryTabRow. Otherwise, I mostly used whatever I learnt during lessons as well as doing
+my own research online
 
-- No network call, no coroutines, no loading or error states *(Weeks 5–6)*
-- No list, no reusable row component *(Week 4)*
-- No input, no validation *(Week 6)*
-- No animation *(Week 4)*
-- **The START button on Page 4 does nothing** *(Week 9)*
+**Jia Heng:**
+i used it mainly for debug testing and figure out how what functions are used for certain features and how certain things works, like multithread safty and Snackbar
+i also make use of AI to get feedback on features i implemented, to get a response on what i can do to make it better
 
-## The START button
+## Build Instructions
 
-It is a `TODO`, on purpose.
+I've decided to split this section to multiple parts to list multiple ways to get the apk up and running.
 
-Wiring it to a LibGDX Activity is Assignment 2, and it is taught in the
-**Week 9** session — launching an Activity for a result, getting a value
-back, what to do when there isn't one, and the lifecycle trap that leaks on
-the second launch.
+### APK From Gradle Project (within Android Studio)
 
-Work from those slides rather than guessing. The reference build is
-`generic_app_minigame`.
+1. Download the Gradle Project and open it within Android Studio. Gradle should start doing its imports and syncing. Just wait a little bit.
+2. When Gradle is done, click on the hamburger menu on the top left of the Android Studio window. You should see multiple option tabs and a dropdown menu.
+![apkbuild-gradle-step02](screenshots/apkbuild-gradle-step02.png)
+3. Hover your mouse over to the Build tab. A dropdown menu should appear with one of the options being **Generate App Bundles or APKs**. Click on it.
+![apkbuild-gradle-step03](screenshots/apkbuild-gradle-step03.png)
+4. Android Studio should start building the Gradle project once more. Once done, a new File Explorer window should appear, and a new file named app-debug.apk there.
+![apkbuild-gradle-step04](screenshots/apkbuild-gradle-step04.png)
 
-## Build
+### Running the APK from an actual device
 
-```bash
-./gradlew installDebug
+1. Using the File Explorer window from before, type *powershell* into the address bar. This should open up a new Powershell window in the same directory as the APK
+2. *(Optional)* Check that your phone is connected to the computer by copy-pasting the line of code below to your Powershell window:
 ```
-
-## Two things already done right
-
-Worth understanding before you change them:
-
-**`rememberSaveable`, not `remember`** — the selected tab survives a rotation.
-Assignment 1 is marked with a rotation.
-
-**`Scaffold`'s padding is applied** — ignore it and your content hides behind
-the navigation bar. This is the most common Week 4 bug.
-
-## First thing to do
-
-```bash
-git init
-git add .
-git commit -m "scaffold builds and runs"
+    & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" devices
 ```
+   - This assumes your Android phone has **Developer Mode ON**, **USB Debugging Enabled** and your phone allows USB Debugging from your target machine holding the APK
+![apkbuild-install-step02](screenshots/apkbuild-install-step02.png)
 
-Your commit history is marked. Start it today.
+3. Install the apk onto the Android Phone using the following line of code. When the download finishes, the app appears in the phone's drawer:
+```
+    & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r  app-debug.apk
+```
+   - Note: This will uninstall the previous copy of the app if it was installed before
