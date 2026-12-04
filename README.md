@@ -16,12 +16,12 @@ the apk from the Gradle Project
 - Updated this README.md for submission (Hello!) 
 
 ### Jia Heng (TL;DR A lot of Backend, with some Frontend)
-- Implemented the following ViewModels: **AccountVM, DatabaseVM, StateDirectoryViewModel, ProjectViewModel, UtilityViewModel**
+- Implemented the following ViewModels: **AccountViewModel, DatabaseViewModel, StateDirectoryViewModel, ProjectViewModel, UtilityViewModel**
 - Implemented the APIs: **AccountAPI and GenericJSONAPI**
-- Setup the project to retrieve data from MockAPIDog for himself and Aizzul to use
+- Setup the project to retrieve data from MockAPIDog
 - Created the following states: **AccountState, PasswordState, ProjectPageState, ProjectSyncState**
 - Setup the color schemes for Light/Dark Mode and the TaskTag 
-- Created the frontend UI for the following pages: **ProjectPage.kt, LoginPage.kt**
+- Created the frontend UI for the following pages: **LoginPage.kt, ProjectPage.kt, SpecificProjectPage.kt**
 
 ## GenAI Use Acknowledgement
 **Aizzul:**
@@ -30,7 +30,8 @@ These include Dialogs, Popups and SecondaryTabRow. Otherwise, I mostly used what
 my own research online
 
 **Jia Heng:**
-To be updated
+i used it mainly for debug testing and figure out how what functions are used for certain features and how certain things works, like multithread safty and Snackbar
+i also make use of AI to get feedback on features i implemented, to get a response on what i can do to make it better
 
 ## Build Instructions
 

@@ -144,9 +144,21 @@ class ProjectViewModel(
         println("ProjectViewModel.modifyProject() | ended")
     }
 
-    fun tryFixAllDirty() {
+    /**
+     * @param onFinish
+     * takes in a boolean indicating whether tried fixing
+     */
+    fun tryFixAllDirty(onFinish: ((Boolean) -> Unit)? = null) {
         println("ProjectViewModel.tryFixAllDirty() | called")
-        if (!_syncingProjects.value && hasDirtyProject) {
+
+        if (_syncingProjects.value || !hasDirtyProject) {
+            println("ProjectViewModel.tryFixAllDirty() | finished without changes")
+            onFinish?.invoke(false)
+            return
+        }
+
+        viewModelScope.launch {
+
             _dirtyProjects.keys.toList().forEach {
                 if (deepDirtyCheck(it))
                     saveProjectToCloud(it)
@@ -155,21 +167,82 @@ class ProjectViewModel(
                     _dirtyProjects.remove(it)
                 }
             }
+
+            _syncingProjects.first { !it }
+
+            var count = 0
+            _projectList.value.forEach {
+                println("try fix all dirty test: ${it.syncState.value}")
+                if (it.syncState.value != ProjectSyncState.SYNCED)
+                    count++
+            }
+
+            if (count > 0) {
+                dbVM.utilityVM.sendSnackbarMessage(
+                    "$count project has failed update to cloud",
+                    "try again?"
+                ) { result ->
+                    when (result) {
+                        SnackbarResult.Dismissed -> {}
+                        SnackbarResult.ActionPerformed -> tryFixAllDirty()
+                    }
+                }
+            }
+            else
+                dbVM.utilityVM.sendSnackbarMessage("all dirty projects has successfully updated to cloud")
+
+            println("ProjectViewModel.tryFixAllDirty() | finished")
+
+            onFinish?.invoke(true)
         }
-        println("ProjectViewModel.tryFixAllDirty() | ended")
     }
 
-    fun tryFixDirty(projectID: UInt) {
+    /**
+     * @param onFinish
+     * takes in a boolean indicating whether tried fixing
+     */
+    fun tryFixDirty(projectID: UInt, onFinish: ((Boolean) -> Unit)? = null) {
         println("ProjectViewModel.tryFixDirty() | called with projectID $projectID")
-        if (!_syncingProjects.value && hasDirtyProject) {
+
+        if (_syncingProjects.value || !hasDirtyProject) {
+            println("ProjectViewModel.tryFixDirty() | finished without changes")
+            onFinish?.invoke(false)
+            return
+        }
+
+        viewModelScope.launch {
+
             if (deepDirtyCheck(projectID))
                 saveProjectToCloud(projectID)
-            else{
+            else {
                 println("ProjectViewModel.tryFixDirty() | project is not truly dirty, removing from dirty list")
                 _dirtyProjects.remove(projectID)
             }
+
+            _syncingProjects.first { !it }
+
+            val project = _projectList.value.find { it.id == projectID }
+            if (project == null)
+                dbVM.utilityVM.sendSnackbarMessage("fatal error: project does not exist")
+            else if (project.syncState.value != ProjectSyncState.SYNCED) {
+                println(System.identityHashCode(project).toString() + " projectID: $projectID")
+                dbVM.utilityVM.sendSnackbarMessage(
+                    "project has failed update to cloud",
+                    "try again?"
+                ) { result ->
+                    when (result) {
+                        SnackbarResult.Dismissed -> {}
+                        SnackbarResult.ActionPerformed -> tryFixAllDirty()
+                    }
+                }
+            }
+            else
+                dbVM.utilityVM.sendSnackbarMessage("dirty project has successfully updated to cloud")
+
+            println("ProjectViewModel.tryFixDirty() | finished")
+
+            onFinish?.invoke(true)
         }
-        println("ProjectViewModel.tryFixDirty() | ended")
     }
 
     fun isProjectDirty(projectID: UInt): Boolean {
@@ -188,7 +261,7 @@ class ProjectViewModel(
             if (projectID == project.id) {
                 val dirtyProject = _dirtyProjects.remove(projectID)
                 if (dirtyProject != null) {
-                    println("ProjectViewModel.applyDirtyFix() | fixed dirty")
+                    println("ProjectViewModel.applyDirtyFix() | fixed dirty of project with id $projectID")
                     dirtyProject
                 }
                 else {
@@ -228,18 +301,53 @@ class ProjectViewModel(
 
     /**
      * does not sync dirty project, user must apply changes or revert project before syncing a dirty project
+     *
+     * @param onFinish
+     * takes in a boolean indicating whether tried syncing
      */
-    fun trySyncAllProjects() {
+    fun trySyncAllProjects(onFinish: ((Boolean) -> Unit)? = null) {
         println("ProjectViewModel.trySyncAllProjects() | called, _syncingProjects.value: ${_syncingProjects.value}")
 
-        if (_syncingProjects.value)
+        if (_syncingProjects.value) {
+            println("ProjectViewModel.trySyncAllProjects() | finished without changes")
+            onFinish?.invoke(false)
             return
-
-        _projectList.value.forEach { project ->
-            if (!isProjectDirty(project.id))
-                checkProjectVersionAndSync(project.id, project.versionID)
         }
-        generateSortedTaskList()
+
+        viewModelScope.launch {
+
+            _projectList.value.forEach { project ->
+                if (!isProjectDirty(project.id))
+                    checkProjectVersionAndSync(project.id, project.versionID)
+            }
+            generateSortedTaskList()
+
+            _syncingProjects.first { !it }
+
+            var count = 0
+            _projectList.value.forEach {
+                if (it.syncState.value != ProjectSyncState.SYNCED)
+                    count++
+            }
+
+            if (count > 0) {
+                dbVM.utilityVM.sendSnackbarMessage(
+                    "$count project has failed to sync with cloud",
+                    "try again?"
+                ) { result ->
+                    when (result) {
+                        SnackbarResult.Dismissed -> {}
+                        SnackbarResult.ActionPerformed -> trySyncAllProjects()
+                    }
+                }
+            }
+            else
+                dbVM.utilityVM.sendSnackbarMessage("all projects has successfully synced with cloud")
+
+            println("ProjectViewModel.trySyncAllProjects() | finished")
+
+            onFinish?.invoke(true)
+        }
     }
 
     private fun saveProjectToCloud(projectID: UInt) {
@@ -264,17 +372,28 @@ class ProjectViewModel(
             if (result.success) {
                 withContext(Dispatchers.Main) {
                     applyDirtyFix(project.id)
-                    println("ProjectViewModel.syncProjectWithCloud() | project has been removed from dirty list, projectID: $projectID")
+                    println("ProjectViewModel.saveProjectToCloud() | project has been removed from dirty list, projectID: $projectID, ${project.syncState.value}")
                 }
-                if (isFocused(projectID))
-                    _focusedProjectSyncState.update { UIProjectSyncState.Synced }
-                project.syncState.update { ProjectSyncState.SYNCED }
-                println("ProjectViewModel.saveProjectToCloud() | the project has been saved to cloud, projectID: $projectID")
-            } else {
+
+                val updatedProject = _projectList.value.find { project -> project.id == projectID }
+
+                if (updatedProject == null) {
+                    if (isFocused(projectID))
+                        _focusedProjectSyncState.update { UIProjectSyncState.Failed("project does not exist") }
+                    println("ProjectViewModel.saveProjectToCloud() | failed with error project does not exist, projectID: $projectID, ${project.syncState.value}")
+                }
+                else {
+                    if (isFocused(projectID))
+                        _focusedProjectSyncState.update { UIProjectSyncState.Synced }
+                    updatedProject.syncState.update { ProjectSyncState.SYNCED }
+                    println("ProjectViewModel.saveProjectToCloud() | the project has been saved to cloud, projectID: $projectID, ${updatedProject.syncState.value}")
+                }
+            }
+            else {
                 if (isFocused(projectID))
                     _focusedProjectSyncState.update { UIProjectSyncState.Failed(result.errorMessage) }
                 project.syncState.update { ProjectSyncState.UNSYNCED }
-                println("ProjectViewModel.saveProjectToCloud() | failed with error ${result.errorMessage}, projectID: $projectID")
+                println("ProjectViewModel.saveProjectToCloud() | failed with error ${result.errorMessage}, projectID: $projectID, ${project.syncState.value}")
             }
         }
     }
@@ -462,30 +581,6 @@ class ProjectViewModel(
 
             _syncingProjects.update { false }
             println("ProjectViewModel.trackAllProjectSyncing() | ended tracking")
-
-            withContext(Dispatchers.Main) {
-                var count = 0
-                _projectList.value.forEach {
-                    if (it.syncState.value != ProjectSyncState.SYNCED)
-                        count++
-                }
-
-                if (count > 0) {
-                    dbVM.utilityVM.sendSnackbarMessage(
-                        "$count project has failed to sync with cloud",
-                        "try again?"
-                    ) { result ->
-                        when (result) {
-                            SnackbarResult.Dismissed -> {}
-                            SnackbarResult.ActionPerformed -> trySyncAllProjects()
-                        }
-                    }
-                }
-                else {
-                    dbVM.utilityVM.sendSnackbarMessage("all projects has successfully synced with cloud")
-                }
-
-            }
         }
     }
 

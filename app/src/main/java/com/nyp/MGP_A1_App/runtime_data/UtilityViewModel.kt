@@ -67,7 +67,14 @@ class UtilityViewModel(
         duration: SnackbarDuration = if (actionLabel == null) SnackbarDuration.Short else SnackbarDuration.Indefinite,
         resultCallback: ((SnackbarResult) -> Unit)? = null
     ) {
+        val prevData = snackbarHostState.currentSnackbarData
+        if (prevData != null) {
+            prevData.dismiss()
+            println("UtilityViewModel.sendSnackbarMessage() | dismissed previous message")
+        }
+
         viewModelScope.launch {
+            println("UtilityViewModel.sendSnackbarMessage() | message: $message")
             val result = snackbarHostState.showSnackbar(message, actionLabel, withDismissAction, duration)
             println("UtilityViewModel.sendSnackbarMessage() | showSnackbar returned result: $result")
             resultCallback?.invoke(result)

@@ -22,6 +22,8 @@ enum class ProjectSyncState {
             else -> false
         }
     }
+
+
 }
 
 sealed interface UIProjectSyncState {

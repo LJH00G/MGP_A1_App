@@ -1,5 +1,6 @@
 package com.nyp.mgp_a1_app.runtime_data
 
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
@@ -48,8 +49,8 @@ object GenericJSONAPI {
             readTimeout = timeoutMS
         }
 
-        println("getDataFromJSON() | start\n" +
-                "trying to get JSON from endpoint \"$endpoint\"\n" +
+        println("getDataFromJSON() | start, " +
+                "trying to get JSON from endpoint \"$endpoint\", " +
                 "timeout in $timeoutMS ms")
 
         try {
@@ -62,19 +63,19 @@ object GenericJSONAPI {
             GenericResult(value)
 
         } catch (e: JSONException) {
-            println("catch (e: JSONException) | " + e.message)
+            Log.e("GenericJSONAPI.getDataFromJSON()", "catch (e: JSONException) | " + e.message)
             GenericResult(errorMessage = "application error occurred, please update the app")
         } catch (e: SocketTimeoutException) {
-            println("catch (e: SocketTimeoutException) | " + e.message)
+            Log.e("GenericJSONAPI.getDataFromJSON()","catch (e: SocketTimeoutException) | " + e.message)
             GenericResult(errorMessage = "connection timeout, please try again later")
         } catch (e: SSLException) {
-            println("catch (e: SSLException) | " + e.message)
+            Log.e("GenericJSONAPI.getDataFromJSON()","catch (e: SSLException) | " + e.message)
             GenericResult(errorMessage = "cannot connect to server, please try again later")
         } catch (e: IOException) {
-            println("catch (e: IOException) | " + e.message)
+            Log.e("GenericJSONAPI.getDataFromJSON()","catch (e: IOException) | " + e.message)
             GenericResult(errorMessage = "network error occurred please try again later")
         } catch (e: Exception) {
-            println("catch (e: Exception) | " + e.message)
+            Log.e("GenericJSONAPI.getDataFromJSON()","catch (e: Exception) | " + e.message)
             GenericResult(errorMessage = "unknown error occurred, please try again later")
         } finally {
             println("getDataFromJSON() | end\n")

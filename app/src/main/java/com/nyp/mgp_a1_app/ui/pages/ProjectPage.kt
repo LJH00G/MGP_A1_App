@@ -428,6 +428,7 @@ internal fun ProjectRowTile(databaseVM: DatabaseViewModel, project: Project, onC
                         databaseVM.projectVM.updateProject(project.id) {
                             it.done = !it.done
                         }
+                        databaseVM.projectVM.tryFixDirty(project.id)
                     },
                     Modifier.size(20.dp),
                     colors = ButtonColors(
@@ -449,6 +450,7 @@ internal fun ProjectRowTile(databaseVM: DatabaseViewModel, project: Project, onC
                         databaseVM.projectVM.updateProject(project.id) {
                             it.pinned = !it.pinned
                         }
+                        databaseVM.projectVM.tryFixDirty(project.id)
                     },
                     Modifier.size(20.dp),
                     colors = ButtonColors(
