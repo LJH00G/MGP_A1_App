@@ -176,7 +176,7 @@ fun DayView(projectVM: ProjectViewModel, selectedDate: LocalDate, onDateChange: 
     val sortedTaskListIsAvailable by projectVM.sortedTaskListIsAvailable.collectAsState()
 
     if (sortedTaskListIsAvailable) {
-        val tasksByHour = rememberSaveable(sortedTaskList, selectedDate) { sortedTaskList.filter { it.task.endDate == selectedDate } .groupBy { it.task.endDate.hour } }
+        val tasksByHour = rememberSaveable(sortedTaskList, selectedDate) { sortedTaskList.filter { it.task.endDate.toLocalDate() == selectedDate } .groupBy { it.task.endDate.hour } }
         val listState = rememberLazyListState(initialFirstVisibleItemIndex = LocalDateTime.now().hour)
         val arrowButtonColors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface)
 
@@ -215,30 +215,7 @@ fun DayView(projectVM: ProjectViewModel, selectedDate: LocalDate, onDateChange: 
         }
     }
     else {
-        repeat(15) {
-            Box(
-                modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 40.dp)
-                    .clip(
-                        RoundedCornerShape(15.dp)
-                    )
-                    .background(
-                        CustomTheme.colorScheme.loading
-                    )
-                    .padding(10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_loading),
-                    "loading",
-                    modifier.rotate(loadingAngle),
-                    tint = CustomTheme.colorScheme.onLoading
-                )
-            }
-
-            Spacer(modifier.size(10.dp))
-        }
+        CalendarLoadingScreen(loadingAngle)
     }
 }
 
@@ -314,30 +291,7 @@ fun WeekView(projectVM: ProjectViewModel, loadingAngle: Float, modifier: Modifie
         }
     }
     else {
-        repeat(15) {
-            Box(
-                modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 40.dp)
-                    .clip(
-                        RoundedCornerShape(15.dp)
-                    )
-                    .background(
-                        CustomTheme.colorScheme.loading
-                    )
-                    .padding(10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_loading),
-                    "loading",
-                    modifier.rotate(loadingAngle),
-                    tint = CustomTheme.colorScheme.onLoading
-                )
-            }
-
-            Spacer(modifier.size(10.dp))
-        }
+        CalendarLoadingScreen(loadingAngle)
     }
 }
 
@@ -367,30 +321,7 @@ fun MonthView(projectVM: ProjectViewModel, onDateClick: (LocalDate) -> Unit, loa
         }
     }
     else {
-        repeat(15) {
-            Box(
-                modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 40.dp)
-                    .clip(
-                        RoundedCornerShape(15.dp)
-                    )
-                    .background(
-                        CustomTheme.colorScheme.loading
-                    )
-                    .padding(10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_loading),
-                    "loading",
-                    modifier.rotate(loadingAngle),
-                    tint = CustomTheme.colorScheme.onLoading
-                )
-            }
-
-            Spacer(modifier.size(10.dp))
-        }
+        CalendarLoadingScreen(loadingAngle)
     }
 }
 
@@ -528,6 +459,34 @@ fun DataCell(date: LocalDate, taskCount: Int, isToday: Boolean, onClick: () -> U
             text = date.dayOfMonth.toString(),
             style = MaterialTheme.typography.labelMedium
         )
+    }
+}
+
+@Composable
+fun CalendarLoadingScreen(loadingAngle: Float, modifier: Modifier = Modifier) {
+    repeat(15) {
+        Box(
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = 40.dp)
+                .clip(
+                    RoundedCornerShape(15.dp)
+                )
+                .background(
+                    CustomTheme.colorScheme.loading
+                )
+                .padding(10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_loading),
+                "loading",
+                modifier.rotate(loadingAngle),
+                tint = CustomTheme.colorScheme.onLoading
+            )
+        }
+
+        Spacer(modifier.size(10.dp))
     }
 }
 
